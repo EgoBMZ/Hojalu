@@ -64,6 +64,15 @@ No adjuntes libros con derechos de autor. Basta con un recorte de las líneas qu
 4. Comprueba que todo pasa: `npm test && npm run lint && npm run build`.
 5. Abre un *pull request* que explique el problema y cómo lo probaste. Si cambia la interfaz, añade una captura en móvil.
 
+### Condiciones para el código que aportas
+
+Conservas los derechos sobre tu código. Al abrir un *pull request*, declaras que puedes aportarlo y:
+
+- lo publicas con la licencia AGPL-3.0 del proyecto;
+- das a EgoBMZ permiso perpetuo, mundial, gratuito e irrevocable para usarlo, modificarlo, distribuirlo y ofrecerlo también con otras licencias, incluidas las comerciales.
+
+Confírmalo con esta frase en tu primer *pull request*: «Acepto las condiciones de contribución de Hojalu».
+
 ### Principios del proyecto
 
 - **Privacidad:** nada del usuario sale del navegador. No se aceptan analíticas, CDN ni servicios externos.
@@ -119,6 +128,12 @@ vite.config.ts        copia los motores a public/vendor y genera dist/sw.js
 
 ## Licencia
 
-Este proyecto todavía no tiene una licencia definida.
+Copyright © 2026 EgoBMZ.
+
+Hojalu es software libre con licencia [GNU AGPL-3.0](LICENSE), solo en su versión 3. Puedes usarlo, estudiarlo, modificarlo y compartirlo, también con fines comerciales. Si distribuyes una versión modificada, o la ofreces a otras personas a través de internet, debes darles su código fuente con esta misma licencia. Se ofrece sin ninguna garantía.
+
+¿Necesitas usarlo sin esas condiciones? Se puede acordar una licencia comercial: abre un *issue* para iniciar la conversación, sin incluir datos privados.
+
+El texto que extraes de tus libros no queda afectado por esta licencia.
 
 Usa software de otros autores con sus propias licencias: PDF.js, Tesseract.js y wasm-feature-detect (Apache 2.0); React, Vite, Framer Motion y fflate (MIT); y las letras Outfit y Literata (SIL OFL 1.1).

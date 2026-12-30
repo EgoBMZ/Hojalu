@@ -10,5 +10,5 @@ export const SITE = {
   author: 'EgoBMZ',
   profile: 'https://github.com/EgoBMZ',
   /** Ejemplo: 'MIT'. Rellénalo cuando el repositorio incluya el archivo LICENSE. */
-  license: '',
+  license: 'AGPL-3.0',
 }
