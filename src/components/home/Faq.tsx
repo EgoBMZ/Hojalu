@@ -5,6 +5,7 @@ import Icon from '../ui/Icon'
 
 const QUESTIONS = [
   ['¿A dónde va mi PDF?', 'A ninguna parte. Se abre, se lee y se guarda en este navegador. No hay cuenta ni servidor que lo reciba, y puedes borrarlo cuando quieras.'],
+  ['¿Qué archivos puedo usar?', 'Libros en PDF, normales o escaneados. Las imágenes sueltas y los PDF con contraseña todavía no.'],
   ['¿Cuánto tarda?', 'Un libro de 276 páginas tardó unos 5 minutos en un portátil. Un móvil lee menos páginas a la vez, así que cuenta con bastante más y tenlo cargando.'],
   ['¿Funciona sin internet?', 'Sí, después de descargar el lector una vez. Instalada como app se descarga sola la primera vez que la abres.'],
   ['¿Dónde están mis libros y cómo los borro?', 'Los verás al principio de la portada, en «Tus libros». Toca la papelera para borrar uno, o ábrelo y elige «Borrar este libro» en los ajustes.'],

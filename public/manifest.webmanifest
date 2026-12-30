@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Hojalu",
   "short_name": "Hojalu",
-  "description": "Convierte las fotos de un libro en texto, sin conexión y sin que el archivo salga de tu equipo.",
+  "description": "Saca el texto limpio de tus libros en PDF, normales o escaneados, sin conexión y sin que el archivo salga de tu equipo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

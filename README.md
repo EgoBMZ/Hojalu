@@ -1,12 +1,15 @@
 # Hojalu
 
-Convierte un PDF escaneado en texto limpio que puedes leer, corregir y exportar. Funciona en el navegador del móvil o del ordenador, y el PDF nunca sale de tu equipo.
+Convierte libros en PDF, normales o escaneados, en texto limpio que puedes leer, corregir y exportar. Funciona en el navegador del móvil o del ordenador, y el PDF nunca sale de tu equipo.
+
+**[Abrir Hojalu](https://egobmz.github.io/Hojalu/)**
 
 ![Cuatro pantallas en el móvil: portada, lectura en marcha, texto extraído de una página y opciones para exportar](docs/pantallas.png)
 
 ## Qué hace
 
-- **Lee fotos de páginas.** Quita sombras, endereza las líneas que se curvan junto al lomo y reconoce el texto en español e inglés.
+- **Copia el texto de los PDF normales.** Si la página ya lo trae, lo aprovecha al instante.
+- **Lee las páginas escaneadas.** Quita sombras, endereza las líneas que se curvan junto al lomo y reconoce el texto en español e inglés.
 - **Limpia el resultado.** Une las palabras cortadas a final de línea, rehace los párrafos y quita encabezados, números de página y marcas de agua del escáner.
 - **Señala sus dudas.** Si queda texto sin reconocer, marca la página para que la compares con la foto y la corrijas.
 - **Guarda tus libros.** Aparecen al principio de la portada, en «Tus libros», para continuar o borrarlos. Si recargas la página sin querer, vuelves al mismo libro.
@@ -19,7 +22,7 @@ No hay cuentas ni servidor: el libro, el texto y tus correcciones se guardan sol
 
 - **Precisión:** en tres páginas fotografiadas de un libro en inglés, comparadas con una transcripción a mano, falló en 5 de 720 palabras. Depende mucho de la calidad de la foto.
 - **Velocidad:** un libro de 276 páginas tardó unos 5 minutos en un portátil. Un móvil tarda más.
-- **Límites:** no abre PDF con contraseña y solo exporta texto, sin imágenes. No está pensado para escritura a mano, tablas ni páginas a varias columnas.
+- **Límites:** solo abre archivos PDF, no imágenes sueltas ni PDF con contraseña, y solo exporta texto, sin imágenes. No está pensado para escritura a mano, tablas ni páginas a varias columnas.
 
 ## Ejecutarlo en tu equipo
 
@@ -40,7 +43,7 @@ npm run dev
 | `npm run build` | Comprueba los tipos y genera `dist/` |
 | `npm run preview` | Sirve `dist/`, con instalación y modo sin conexión |
 
-Para publicarlo, sube `dist/` a cualquier hosting estático con HTTPS. También funciona dentro de una subcarpeta, como en GitHub Pages.
+Cada cambio en `main` se comprueba y se publica solo en GitHub Pages (`.github/workflows/publicar.yml`). Para publicarlo en otro sitio, sube `dist/` a cualquier hosting estático con HTTPS. También funciona dentro de una subcarpeta, como en GitHub Pages.
 
 ## Cómo contribuir
 

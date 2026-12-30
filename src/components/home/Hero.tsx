@@ -42,15 +42,15 @@ export default function Hero({ onPick, opening, problem, dragging }: Props) {
         <h1>
           <m.span variants={lineUp}>Convierte</m.span>
           <m.span variants={lineUp}>
-            las fotos <span className="chip-eye" aria-hidden="true"><i /></span>
+            tus libros <span className="chip-eye" aria-hidden="true"><i /></span>
           </m.span>
-          <m.span variants={lineUp}>de un libro</m.span>
+          <m.span variants={lineUp}>de PDF</m.span>
           <m.span variants={lineUp}>
-            en <mark>texto</mark>
+            a <mark>texto</mark>
           </m.span>
         </h1>
         <m.p className="lead" variants={lineUp}>
-          Elige un PDF escaneado y léelo, corrígelo y compártelo desde tu móvil. El archivo nunca sale de él.
+          Elige un PDF, normal o escaneado. Léelo, corrígelo y compártelo desde tu móvil: el archivo nunca sale de él.
         </m.p>
         <m.div className="cta" variants={lineUp}>
           <Press look="marker" className="big" disabled={!!opening} onClick={onPick}>
