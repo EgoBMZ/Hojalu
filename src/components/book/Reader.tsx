@@ -139,6 +139,7 @@ export default function Reader({ session, page, state, text, review, onSelect, o
                 <Editor
                   text={text}
                   page={page}
+                  doubts={review?.words.map((word) => word.text)}
                   onChange={(value) => session.edit(page, value)}
                 />
               ) : (
@@ -186,8 +187,28 @@ function Clean({ text, joined, doubts }: { text: string; joined?: Set<string>; d
   )
 }
 
-function Editor({ text, page, onChange }: { text: string; page: number; onChange(text: string): void }) {
+/**
+ * El iPhone añade a los campos de texto un margen interior que no se puede quitar ni
+ * leer. Se averigua probando si cabe en una línea lo que mide justo una línea.
+ */
+function hiddenInset(area: HTMLTextAreaElement) {
+  const probe = area.cloneNode() as HTMLTextAreaElement
+  probe.removeAttribute('id')
+  probe.style.cssText = `position:absolute;visibility:hidden;box-sizing:content-box;padding:0;border:0;height:0;overflow:hidden;word-break:break-all;font:${getComputedStyle(area).font}`
+  probe.value = 'mmmm'
+  const context = document.createElement('canvas').getContext('2d')!
+  context.font = getComputedStyle(area).font
+  probe.style.width = `${Math.ceil(context.measureText('mmmm').width) + 2}px`
+  area.after(probe)
+  const wrapped = probe.scrollHeight > parseFloat(getComputedStyle(probe).lineHeight) * 1.5
+  probe.remove()
+  return wrapped ? 3 : 0
+}
+
+function Editor({ text, page, doubts, onChange }: { text: string; page: number; doubts?: string[]; onChange(text: string): void }) {
+  const [inset, setInset] = useState(0)
   const area = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => setInset(hiddenInset(area.current!)), [])
   // Se guarda aquí para que el cursor no salte mientras el texto va y vuelve del worker.
   const [value, setValue] = useState(text)
   useLayoutEffect(() => {
@@ -196,17 +217,23 @@ function Editor({ text, page, onChange }: { text: string; page: number; onChange
     element.style.height = `${element.scrollHeight + 2}px`
   }, [value])
   return (
-    <textarea
-      ref={area}
-      id="text"
-      aria-label={t(`Texto de la página ${page}`, `Text of page ${page}`)}
-      value={value}
-      spellCheck={false}
-      onChange={(e) => {
-        setValue(e.target.value)
-        onChange(e.target.value)
-      }}
-    />
+    <div className="editor">
+      {/* Un campo de texto no admite marcas: las pinta detrás una copia con las mismas medidas. */}
+      <div className="editor-marks" aria-hidden="true" style={{ paddingInline: 12 + inset }}>
+        {doubts?.length ? value.split(wholeWords(doubts)).map((part, k) => (k % 2 ? <mark key={k}>{part}</mark> : part)) : null}
+      </div>
+      <textarea
+        ref={area}
+        id="text"
+        aria-label={t(`Texto de la página ${page}`, `Text of page ${page}`)}
+        value={value}
+        spellCheck={false}
+        onChange={(e) => {
+          setValue(e.target.value)
+          onChange(e.target.value)
+        }}
+      />
+    </div>
   )
 }
 

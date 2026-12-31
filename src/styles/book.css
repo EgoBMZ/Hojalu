@@ -118,7 +118,12 @@ main.book-main > .reader { padding-inline: 14px; }
 .raw p { animation: appear 0.4s calc(var(--i) * 18ms) var(--ease) backwards; }
 @keyframes appear { from { opacity: 0; transform: translateX(-8px); } }
 .empty { padding: 32px 8px; color: var(--muted); text-align: center; }
-#text { display: block; width: 100%; padding: 12px; border: 2px solid var(--ink); border-radius: 20px; background: #fffef0; resize: none; overflow: hidden; font: 18.5px/1.62 'Literata Variable', Georgia, serif; outline: none; }
+.editor { position: relative; border-radius: 20px; background: #fffef0; }
+#text, .editor-marks { width: 100%; padding: 12px; border: 2px solid var(--ink); border-radius: 20px; font: 18.5px/1.62 'Literata Variable', Georgia, serif; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden; }
+#text { position: relative; display: block; background: none; resize: none; outline: none; }
+.editor-marks { position: absolute; inset: 0; border-color: transparent; color: transparent; pointer-events: none; }
+/* Sin relleno: movería el texto respecto al del campo. */
+.editor-marks mark { border-radius: 3px; background: var(--marker); box-shadow: 0 0 0 2px var(--marker); }
 .waiting { display: grid; justify-items: center; align-content: center; gap: 16px; min-height: 48svh; text-align: center; color: var(--muted); }
 .waiting .face { width: 84px; }
 .skeleton { display: grid; gap: 13px; width: 100%; padding-top: 8px; }
