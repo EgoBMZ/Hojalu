@@ -1,13 +1,16 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { explainCleaning, HEADING_PREFIX } from '../../lib/clean'
 import { EASE_EDITORIAL, SPRING_TACTILE } from '../../lib/motion'
 import { renderPreview } from '../../lib/pdf'
-import { isIncomplete, type BookSession, type PageState } from '../../lib/session'
+import { wholeWords, type Review } from '../../lib/review'
+import type { BookSession, PageState } from '../../lib/session'
+import type { Box } from '../../lib/types'
 import Face from '../ui/Face'
 import Icon from '../ui/Icon'
 import Press from '../ui/Press'
 import { t } from '../../lib/i18n'
+import ReviewCard, { Marks, type Preview } from './ReviewCard'
 
 interface Props {
   session: BookSession
@@ -15,7 +18,11 @@ interface Props {
   state: PageState
   /** Texto limpio; falta un instante mientras se limpia una página recién leída. */
   text: string | undefined
+  /** Motivos para revisarla, si los hay. */
+  review: Review | null
   onSelect(page: number): void
+  /** Da la página por buena; `move` pasa a la siguiente con dudas. */
+  onApprove(move: boolean): void
   onReread(): void
 }
 
@@ -31,7 +38,7 @@ const slide = {
 /** En pantallas táctiles se pasa página deslizando; con ratón eso impediría seleccionar texto. */
 const touchScreen = matchMedia('(pointer: coarse)').matches
 
-export default function Reader({ session, page, state, text, onSelect, onReread }: Props) {
+export default function Reader({ session, page, state, text, review, onSelect, onApprove, onReread }: Props) {
   const [view, setView] = useState<View>('clean')
   const [editing, setEditing] = useState(false)
   // Sentido del paso de página, para que entre por el lado correcto.
@@ -44,12 +51,20 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
   const record = session.pages.get(page)
   const ready = (state === 'ocr' || state === 'native') && text !== undefined
   const total = session.doc.numPages
-  const review = isIncomplete(record)
+  const preview = usePreview(session, page)
+  const boxes = useMemo(() => (review ? [...review.gaps, ...review.words] : []), [review])
 
   const cleaning = useMemo(
     () => (record && text !== undefined ? explainCleaning(record.lines, text) : null),
     [record, text],
   )
+
+  function toggleEditor() {
+    setView('clean')
+    setEditing(!editing)
+    // Quien corrige una página ya la ha comparado con la foto.
+    if (editing && review && record?.edited != null) onApprove(false)
+  }
 
   const go = (step: number) => {
     if (page + step >= 1 && page + step <= total) onSelect(page + step)
@@ -63,7 +78,7 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
           <strong>{t('Página', 'Page')} {page}</strong>
           <small>
             {state === 'ocr'
-              ? review ? t('Compárala con la foto', 'Compare it with the photo') : record?.edited != null ? t('Corregida por ti', 'Corrected by you') : t('Leída de la foto', 'Read from the photo')
+              ? record?.edited != null ? t('Corregida por ti', 'Corrected by you') : record?.reviewed ? t('Revisada por ti', 'Checked by you') : t('Leída de la foto', 'Read from the photo')
               : state === 'native' ? t('Texto copiado del PDF', 'Text copied from the PDF')
               : state === 'working' ? t('Leyendo…', 'Reading…')
               : state === 'queued' ? t('En cola', 'Queued')
@@ -82,8 +97,12 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
         ))}
       </div>
 
+      {ready && review && view !== 'raw' && (
+        <ReviewCard key={page} review={review} preview={preview} editing={editing} onApprove={() => onApprove(true)} onEdit={toggleEditor} />
+      )}
+
       <div className={`reader-body show-${view}`}>
-        <div className="photo-pane"><Photo session={session} page={page} /></div>
+        <div className="photo-pane"><Photo key={page} page={page} preview={preview} boxes={boxes} /></div>
         <div className="text-pane">
           <AnimatePresence mode="wait" custom={track.way} initial={false}>
             <m.div
@@ -123,7 +142,7 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
                   onChange={(value) => session.edit(page, value)}
                 />
               ) : (
-                <Clean text={text} joined={cleaning?.joined} />
+                <Clean text={text} joined={cleaning?.joined} doubts={review?.words.map((word) => word.text)} />
               )}
             </m.div>
           </AnimatePresence>
@@ -132,7 +151,7 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
 
       {ready && view !== 'raw' && (
         <div className="reader-tools">
-          <Press look={editing ? 'marker' : 'soft'} onClick={() => { setView('clean'); setEditing(!editing) }}>
+          <Press look={editing ? 'marker' : 'soft'} onClick={toggleEditor}>
             <Icon name={editing ? 'check' : 'pencil'} size={20} /> {editing ? t('Listo', 'Done') : t('Corregir', 'Edit')}
           </Press>
           {record?.edited != null && (
@@ -145,20 +164,22 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
   )
 }
 
-function Clean({ text, joined }: { text: string; joined?: Set<string> }) {
+function Clean({ text, joined, doubts }: { text: string; joined?: Set<string>; doubts?: string[] }) {
+  // Las palabras recompuestas brillan un momento al aparecer; las dudosas quedan marcadas.
+  const glow = (part: string) =>
+    joined?.size ? part.split(/(\p{L}+)/u).map((word, k) => (joined.has(word) ? <mark key={k}>{word}</mark> : word)) : part
+  const show = (paragraph: string) =>
+    doubts?.length
+      ? paragraph.split(wholeWords(doubts)).map((part, k) => (k % 2 ? <mark key={k} className="doubt">{part}</mark> : <Fragment key={k}>{glow(part)}</Fragment>))
+      : glow(paragraph)
   if (!text) return <p className="empty">{t('Esta página no tiene texto.', 'This page has no text.')}</p>
   return (
     <div className="prose">
       {text.split('\n\n').map((paragraph, i) =>
         paragraph.startsWith(HEADING_PREFIX) ? (
-          <h3 key={i}>{paragraph.slice(HEADING_PREFIX.length)}</h3>
+          <h3 key={i}>{show(paragraph.slice(HEADING_PREFIX.length))}</h3>
         ) : (
-          <p key={i}>
-            {joined?.size
-              ? // Las palabras recompuestas brillan un momento al aparecer.
-                paragraph.split(/(\p{L}+)/u).map((part, k) => (joined.has(part) ? <mark key={k}>{part}</mark> : part))
-              : paragraph}
-          </p>
+          <p key={i}>{show(paragraph)}</p>
         ),
       )}
     </div>
@@ -208,38 +229,46 @@ function Waiting({ state, onReread }: { state: PageState; onReread(): void }) {
   )
 }
 
-function Photo({ session, page }: { session: BookSession; page: number }) {
-  const [image, setImage] = useState<{ page: number; url: string | null } | null>(null)
-  const [zoom, setZoom] = useState(false)
-
+/** La foto de la página; null mientras se dibuja. */
+function usePreview(session: BookSession, page: number): Preview | null {
+  const [image, setImage] = useState<(Preview & { page: number }) | null>(null)
   useEffect(() => {
     let current = true
     let url: string | null = null
+    const show = (preview: Preview) => current && setImage({ page, ...preview })
     // Espera un poco: al pasar páginas deprisa no se dibujan las intermedias.
-    const timer = setTimeout(() => {
-      renderPreview(session.pdf, page).then(
-        (blob) => {
-          if (!current) return
-          url = URL.createObjectURL(blob)
-          setImage({ page, url })
-        },
-        () => current && setImage({ page, url: null }),
-      )
+    const timer = setTimeout(async () => {
+      try {
+        const blob = await renderPreview(session.pdf, page)
+        const bitmap = await createImageBitmap(blob)
+        const { width, height } = bitmap
+        bitmap.close()
+        if (!current) return
+        url = URL.createObjectURL(blob)
+        show({ url, width, height })
+      } catch {
+        show({ url: null, width: 0, height: 0 })
+      }
     }, 120)
     return () => {
       current = false
       clearTimeout(timer)
       if (url) URL.revokeObjectURL(url)
-      setZoom(false)
     }
   }, [session, page])
+  return image?.page === page ? image : null
+}
 
-  const shown = image?.page === page ? image : null
-  if (shown && !shown.url) return <p className="empty">{t('No se pudo mostrar la foto.', 'The photo could not be shown.')}</p>
+function Photo({ page, preview, boxes }: { page: number; preview: Preview | null; boxes: Box[] }) {
+  const [zoom, setZoom] = useState(false)
+  if (preview && !preview.url) return <p className="empty">{t('No se pudo mostrar la foto.', 'The photo could not be shown.')}</p>
   return (
     <button className={`photo ${zoom ? 'zoom' : ''}`} aria-label={zoom ? t('Alejar la foto', 'Zoom out') : t('Acercar la foto', 'Zoom in')} onClick={() => setZoom(!zoom)}>
-      {shown?.url ? (
-        <m.img key={page} src={shown.url} alt={t(`Foto de la página ${page}`, `Photo of page ${page}`)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} />
+      {preview?.url ? (
+        <m.span className="photo-sheet" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+          <img src={preview.url} alt={t(`Foto de la página ${page}`, `Photo of page ${page}`)} />
+          <svg viewBox={`0 0 ${preview.width} ${preview.height}`} aria-hidden="true"><Marks boxes={boxes} preview={preview} /></svg>
+        </m.span>
       ) : (
         <span className="photo-wait"><Face mood="busy" /></span>
       )}

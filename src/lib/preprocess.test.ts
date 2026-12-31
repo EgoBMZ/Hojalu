@@ -1,3 +1,4 @@
+import { boxInPhoto } from './dewarp'
 import { expect, it } from 'vitest'
 import { flattenIllumination } from './preprocess'
 
@@ -18,4 +19,11 @@ it('aplana la sombra del lomo sin perder la tinta ni inventar manchas', () => {
       if (isInk(x, y)) expect(value).toBeLessThan(90)
       else expect(value).toBeGreaterThan(200)
     }
+})
+
+it('boxInPhoto devuelve cada zona a su sitio en la foto curvada', () => {
+  // Las líneas bajan 40 píxeles hacia el margen izquierdo.
+  const row = (x: number, y: number) => y + (x < 100 ? 40 : 0)
+  expect(boxInPhoto({ x0: 0.05, x1: 0.09, y0: 0.5, y1: 0.52 }, row, 1000, 1000)).toEqual({ x0: 0.05, x1: 0.09, y0: 0.54, y1: 0.56 })
+  expect(boxInPhoto({ x0: 0.5, x1: 0.6, y0: 0.5, y1: 0.52 }, row, 1000, 1000).y0).toBe(0.5)
 })

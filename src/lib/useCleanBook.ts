@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import type { CleanRequest, CleanResult } from './clean.worker'
 import type { BookSession } from './session'
 
-const EMPTY = { pages: new Map<number, string>(), book: '' }
+type Cleaned = Omit<CleanResult, 'id'>
+
+const EMPTY: Cleaned = { pages: new Map(), book: '', words: new Map() }
 
 /**
  * Texto limpio del libro. Limpiar compara todas las páginas entre sí, así que se hace
  * en un worker: en un móvil, hacerlo en el hilo principal cortaría las animaciones.
  */
 export function useCleanBook(session: BookSession, dropRunning: boolean) {
-  const [result, setResult] = useState<Pick<CleanResult, 'pages' | 'book'>>(EMPTY)
+  const [result, setResult] = useState(EMPTY)
   const request = useRef<(drop: boolean) => void>(() => {})
   const { dataVersion } = session
 
@@ -26,16 +28,17 @@ export function useCleanBook(session: BookSession, dropRunning: boolean) {
       }
       busy = true
       again = false
-      const message: CleanRequest = { id: ++id, raw: new Map(), edited: new Map(), dropRunning: drop }
+      const message: CleanRequest = { id: ++id, raw: new Map(), edited: new Map(), doubts: new Map(), dropRunning: drop }
       for (const [page, record] of session.pages) {
         message.raw.set(page, record.lines)
         if (record.edited !== null) message.edited.set(page, record.edited)
+        if (record.doubts?.length && !record.reviewed) message.doubts.set(page, record.doubts)
       }
       worker.postMessage(message)
     }
     worker.onmessage = ({ data }: MessageEvent<CleanResult>) => {
       busy = false
-      setResult({ pages: data.pages, book: data.book })
+      setResult(data)
       if (again) send()
     }
     request.current = (value) => {

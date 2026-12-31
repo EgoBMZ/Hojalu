@@ -1,21 +1,27 @@
 import Tesseract from 'tesseract.js'
-import { dropRepeats, isSolid, lineFrom, mergeReadings, patchLines, trimGarbage, type ReadLine, type ReadWord } from './coverage'
+import { dropRepeats, fullHeight, isRead, isSolid, lineFrom, mergeReadings, patchLines, rowHeight, trimGarbage, type ReadLine, type ReadWord } from './coverage'
 import type { FilterRequest, SegmentImage } from './preprocess.worker'
-import type { Language, Line } from './types'
+import type { Box, Doubt, Language, Line } from './types'
 import { vendorUrl } from './vendor'
 import { t } from './i18n'
 
 export interface OcrResult {
   lines: Line[]
   confidence: number
-  /** Proporción (0 a 1) del texto visible en la foto que no se pudo leer. */
-  missing: number
-  /** Trozos de línea que siguen sin leerse tras todos los intentos. */
-  unread: number
+  /** Zonas de la foto con letras que siguen sin leerse tras todos los intentos. */
+  gaps: Box[]
+  /** Palabras que conviene contrastar con el resto del libro. */
+  doubts: Doubt[]
 }
 
 /** Por encima de esta proporción se considera que a la página le falta texto. */
 export const MISSING_LIMIT = 0.03
+
+/**
+ * Por debajo de esta confianza, una palabra se contrasta con el resto del libro. En el
+ * libro de referencia, más arriba la mitad de los avisos ya eran palabras correctas.
+ */
+const DOUBT_LIMIT = 70
 
 /** Anchura mínima (respecto a la página) de un trozo sin leer que importa: menos son motas o folios. */
 const WORD_WIDTH = 0.05
@@ -45,7 +51,7 @@ const toWords = (line: Tesseract.Line, width: number, height: number): ReadWord[
 
 /** Palabras que se dan por leídas: basta una confianza media si no son restos sueltos. */
 const readWords = (lines: ReadLine[]) =>
-  trimGarbage(lines).flatMap((line) => line.words.filter((word) => word.confidence >= 40))
+  trimGarbage(lines).flatMap((line) => line.words.filter(isRead))
 
 const solidWords = (lines: ReadLine[]) => lines.flatMap((line) => line.words.filter(isSolid))
 
@@ -171,23 +177,31 @@ export class OcrLane {
     await this.#filter.ask({ kind: 'load', bitmap, straighten: true })
     const readings: ReadLine[][] = []
     let lines: ReadLine[] = []
-    let missing = 1
-    let unread = 0
     for (const { longSide, mode } of READINGS) {
       readings.push(await this.#read(worker, longSide, mode))
       lines = await this.#rereadSegments(worker, mergeReadings(readings))
-      missing = await this.#filter.ask<number>({ kind: 'uncovered', boxes: readWords(lines) })
+      const missing = await this.#filter.ask<number>({ kind: 'uncovered', boxes: readWords(lines) })
       const left = await this.#filter.ask<SegmentImage[]>({ kind: 'segments', boxes: readWords(lines), clipped: false })
-      unread = left.filter(({ box }) => box.x1 - box.x0 > WORD_WIDTH).length
+      const unread = left.filter(({ box }) => box.x1 - box.x0 > WORD_WIDTH).length
       if (missing <= MISSING_LIMIT && !unread) break
     }
-    lines = dropRepeats(trimGarbage(lines))
+    lines = trimGarbage(lines)
+    const missed = await this.#filter.ask<Box[]>({ kind: 'gaps', lines })
+    lines = dropRepeats(lines)
+    const row = rowHeight(lines)
+    const doubtful = lines
+      .flatMap((line) => line.words)
+      .filter((word) => word.confidence < DOUBT_LIMIT && /\p{L}.*\p{L}/u.test(word.text))
+    // La lectura se hace sobre la página enderezada, pero se enseñan sobre la foto original.
+    const places = await this.#filter.ask<Box[]>({ kind: 'locate', boxes: [...missed, ...doubtful.map((word) => fullHeight(word, row))] })
+    const gaps = places.slice(0, missed.length)
+    const doubts = doubtful.map((word, i) => ({ text: word.text, ...places[missed.length + i] }))
     const letters = lines.reduce((sum, line) => sum + line.text.length, 0)
     return {
       lines: lines.map(({ text, x0, x1, y0, y1, height }) => ({ text, x0, x1, y0, y1, height })),
       confidence: letters ? lines.reduce((sum, line) => sum + line.confidence * line.text.length, 0) / letters : 0,
-      missing,
-      unread,
+      gaps,
+      doubts,
     }
   }
 

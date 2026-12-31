@@ -1,3 +1,5 @@
+import type { Box } from './types'
+
 /**
  * Endereza las líneas de una página fotografiada. Junto al lomo el papel se curva y
  * las líneas se doblan hasta la altura de la siguiente, lo que confunde al OCR.
@@ -120,9 +122,22 @@ export function traceCurves(gray: Uint8Array, width: number, height: number) {
   }
 }
 
-/** Aplica el enderezado a una imagen ya aplanada en grises (RGBA con r = g = b). */
-export function dewarp(rgba: Uint8ClampedArray, width: number, height: number) {
-  if (width < 200 || height < 200) return
+/** Dada una columna y una fila de la página recta, la fila que le corresponde en la foto. */
+export type RowInPhoto = (x: number, y: number) => number
+
+/** Sitio que ocupa en la foto original una zona de la página enderezada. */
+export function boxInPhoto(box: Box, row: RowInPhoto, width: number, height: number): Box {
+  const at = (x: number, y: number) => row(x * width, y * height) / height
+  return {
+    ...box,
+    y0: Math.max(0, Math.min(at(box.x0, box.y0), at(box.x1, box.y0))),
+    y1: Math.min(1, Math.max(at(box.x0, box.y1), at(box.x1, box.y1))),
+  }
+}
+
+/** Endereza una imagen ya aplanada en grises (RGBA con r = g = b) y devuelve la curva que tenía. */
+export function dewarp(rgba: Uint8ClampedArray, width: number, height: number): RowInPhoto {
+  if (width < 200 || height < 200) return (_, y) => y
   const gray = new Uint8Array(width * height)
   for (let i = 0; i < gray.length; i++) gray[i] = rgba[i * 4]
   const source = traceCurves(gray, width, height)
@@ -149,4 +164,5 @@ export function dewarp(rgba: Uint8ClampedArray, width: number, height: number) {
           rgba[i] = rgba[i + 1] = rgba[i + 2] = value
         }
     }
+  return source
 }

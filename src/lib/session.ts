@@ -10,7 +10,7 @@ import { t } from './i18n'
 export type PageState = 'pending' | 'queued' | 'working' | 'native' | 'ocr' | 'error'
 
 /** Se sube cuando mejora la lectura: las páginas de versiones anteriores se rehacen solas. */
-const READER_VERSION = 4
+const READER_VERSION = 5
 
 export interface RunOptions {
   from: number
@@ -32,10 +32,6 @@ export interface Progress {
   /** Milisegundos de trabajo, sin contar el tiempo que el equipo estuvo en reposo. */
   ocrElapsed: number
 }
-
-/** Aún tras varias lecturas queda texto de la foto sin reconocer. */
-export const isIncomplete = (record?: PageRecord) =>
-  !!record && record.edited === null && ((record.missing ?? 0) > MISSING_LIMIT || (record.unread ?? 0) > 0)
 
 /** Evita que el equipo entre en reposo; devuelve la función que lo vuelve a permitir. */
 function keepAwake() {
@@ -166,7 +162,14 @@ export class BookSession {
 
   edit(page: number, text: string | null) {
     const record = this.pages.get(page)
-    if (record) void this.#store({ ...record, edited: text })
+    // Al deshacer vuelve el texto leído, y con él sus dudas.
+    if (record) void this.#store({ ...record, edited: text, reviewed: text !== null && record.reviewed })
+  }
+
+  /** El usuario comparó la página con la foto y la da por buena. */
+  approve(page: number) {
+    const record = this.pages.get(page)
+    if (record && !record.reviewed) void this.#store({ ...record, reviewed: true })
   }
 
   async #store(record: PageRecord) {
@@ -253,7 +256,7 @@ export class BookSession {
             : 1
           if (missing <= MISSING_LIMIT) {
             progress.done++
-            await this.#store({ docId: this.doc.id, page, source: 'native', lines, confidence: null, missing, reader: READER_VERSION, edited: null })
+            await this.#store({ docId: this.doc.id, page, source: 'native', lines, confidence: null, reader: READER_VERSION, edited: null })
             if (!active) throw new Cancelled()
             continue
           }

@@ -1,3 +1,16 @@
+/** Zona de la página; las coordenadas van de 0 a 1. */
+export interface Box {
+  x0: number
+  x1: number
+  y0: number
+  y1: number
+}
+
+/** Una palabra leída con poca confianza y su sitio en la foto. */
+export interface Doubt extends Box {
+  text: string
+}
+
 /** Una línea de texto. Las coordenadas van de 0 a 1 respecto al tamaño de la página. */
 export interface Line {
   text: string
@@ -19,10 +32,12 @@ export interface PageRecord {
   lines: Line[]
   /** Confianza media del OCR, de 0 a 100. */
   confidence: number | null
-  /** Proporción (0 a 1) del texto de la foto que quedó sin leer. */
-  missing?: number
-  /** Trozos de línea que no se pudieron leer. */
-  unread?: number
+  /** Zonas de la foto con letras que no se pudieron leer. */
+  gaps?: Box[]
+  /** Palabras leídas con poca confianza. */
+  doubts?: Doubt[]
+  /** El usuario la miró y la dio por buena. */
+  reviewed?: boolean
   /** Versión del lector que produjo estas líneas (READER_VERSION). */
   reader?: number
   /** Corrección manual; si existe, sustituye al texto limpio. */

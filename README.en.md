@@ -13,7 +13,7 @@ Turns PDF books, digital or scanned, into clean text you can read, edit and expo
 - **Copies the text of digital PDFs.** If a page already has text, it is used instantly.
 - **Reads scanned pages.** It removes shadows, straightens the lines that curve near the spine and recognizes text in English and Spanish.
 - **Cleans the result.** It joins words split across lines, rebuilds paragraphs and removes headers, page numbers and scanner watermarks.
-- **Flags its doubts.** If some text could not be recognized, the page is marked so you can compare it with the photo and correct it.
+- **Flags its doubts.** It marks pages where text may be missing or some words were unclear, explains why and shows that part of the photo so you can confirm or correct it.
 - **Keeps your books.** They appear at the top of the home page, under “Your books”, so you can continue or delete them. If you reload by accident, you return to the same book.
 - **Exports** to Word, text or Markdown.
 - **Works offline.** It installs like an app and, after a download of about 12 MB, reads without internet.

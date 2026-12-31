@@ -13,7 +13,7 @@ Convierte libros en PDF, normales o escaneados, en texto limpio que puedes leer,
 - **Copia el texto de los PDF normales.** Si la página ya lo trae, lo aprovecha al instante.
 - **Lee las páginas escaneadas.** Quita sombras, endereza las líneas que se curvan junto al lomo y reconoce el texto en español e inglés.
 - **Limpia el resultado.** Une las palabras cortadas a final de línea, rehace los párrafos y quita encabezados, números de página y marcas de agua del escáner.
-- **Señala sus dudas.** Si queda texto sin reconocer, marca la página para que la compares con la foto y la corrijas.
+- **Señala sus dudas.** Marca las páginas en las que puede faltar texto o hay palabras poco claras, explica el motivo y enseña ese trozo de la foto para que lo confirmes o lo corrijas.
 - **Guarda tus libros.** Aparecen al principio de la portada, en «Tus libros», para continuar o borrarlos. Si recargas la página sin querer, vuelves al mismo libro.
 - **Exporta** a Word, texto o Markdown.
 - **Funciona sin conexión.** Se instala como una app y, tras una descarga de unos 12 MB, lee sin internet.
@@ -100,7 +100,8 @@ Está hecho con React, TypeScript y Vite. [PDF.js](https://mozilla.github.io/pdf
 3. **Enderezado** (`dewarp.ts`): sigue la curva de las líneas desde el centro hacia los márgenes y la deshace. Es lo que más mejora la lectura junto al lomo.
 4. **OCR** (`ocr.ts`, `coverage.ts`): lee varias páginas a la vez, entre 1 y 4 según el dispositivo. Busca los trozos sin reconocer y los relee; si aún falta texto, prueba otros ajustes y combina las mejores líneas.
 5. **Limpieza** (`clean.ts`): actúa sobre las líneas originales guardadas, así que cambiar las reglas no obliga a repetir el OCR.
-6. **Progreso** (`session.ts`, `db.ts`): cada página se guarda en IndexedDB al terminar, junto con una copia del PDF.
+6. **Dudas** (`findGaps` en `coverage.ts`, `review.ts`): busca en la foto letras que no estén en el texto y contrasta las palabras leídas con poca confianza con el resto del libro. Si una palabra sale más veces, se da por buena.
+7. **Progreso** (`session.ts`, `db.ts`): cada página se guarda en IndexedDB al terminar, junto con una copia del PDF.
 
 ### Estructura
 

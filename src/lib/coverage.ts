@@ -1,11 +1,4 @@
-import type { Line } from './types'
-
-export interface Box {
-  x0: number
-  x1: number
-  y0: number
-  y1: number
-}
+import type { Box, Line } from './types'
 
 interface InkBlob {
   cells: number[]
@@ -227,6 +220,115 @@ export function unreadSegments(
   return segments
 }
 
+/** Zonas con letras que no están en ninguna de las líneas leídas. */
+export function findGaps(rgba: Uint8ClampedArray, width: number, height: number, lines: ReadLine[]): Box[] {
+  const row = rowHeight(lines)
+  const words = lines.flatMap((line) => line.words)
+  const read = words.map((word) => fullHeight(word, row))
+  const gaps = unreadSegments(rgba, width, height, words.filter(isRead)).map((segment) => lostLetters(segment, row, height, read))
+  return realGaps(gaps.filter((gap) => gap !== null), lines, row)
+}
+
+/** Altura de una fila de texto de la página, en la que caben todas sus letras. */
+export const rowHeight = (lines: Line[]) => {
+  const heights = lines.map((line) => line.height).sort((a, b) => a - b)
+  // Con cuatro líneas sueltas (una portada) no hay una altura habitual que medir.
+  return lines.length > 5 ? heights[heights.length >> 1] : 0.022
+}
+
+/**
+ * El OCR a veces da cajas de palabra mucho más finas que las letras. Se estiran hasta
+ * la altura de la fila para no tomar por perdido lo que sí se leyó.
+ */
+export const fullHeight = (box: Box, row: number): Box => {
+  const middle = (box.y0 + box.y1) / 2
+  return { x0: box.x0 - 0.004, x1: box.x1 + 0.004, y0: Math.min(box.y0, middle - row / 2), y1: Math.max(box.y1, middle + row / 2) }
+}
+
+/**
+ * Letras de un trozo que no están dentro de ninguna caja leída, o null si no parece
+ * texto. Las sombras del papel, las rayas y las fotos no se parten en piezas del
+ * tamaño de una letra, y así se distinguen de una línea que de verdad falta.
+ */
+export function lostLetters({ box, pixels, width, height }: Segment, row: number, pageHeight: number, read: Box[]): Box | null {
+  const pad = (height - (box.y1 - box.y0) * pageHeight) / 2
+  const scaleX = (box.x1 - box.x0) / (width - pad * 2)
+  const scaleY = (box.y1 - box.y0) / (height - pad * 2)
+  const line = row * pageHeight
+  const seen = new Uint8Array(width * height)
+  const lost: Box[] = []
+  let ink = 0
+  let letterInk = 0
+  for (let start = 0; start < pixels.length; start++) {
+    if (seen[start] || pixels[start] >= 140) continue
+    seen[start] = 1
+    const cells = [start]
+    let left = width
+    let right = 0
+    let top = height
+    let bottom = 0
+    for (let n = 0; n < cells.length; n++) {
+      const x = cells[n] % width
+      const y = Math.floor(cells[n] / width)
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+      for (let v = Math.max(0, y - 1); v <= Math.min(height - 1, y + 1); v++)
+        for (let u = Math.max(0, x - 1); u <= Math.min(width - 1, x + 1); u++) {
+          const i = v * width + u
+          if (seen[i] || pixels[i] >= 140) continue
+          seen[i] = 1
+          cells.push(i)
+        }
+    }
+    ink += cells.length
+    const w = right - left + 1
+    const h = bottom - top + 1
+    if (h < line * 0.2 || h > line * 1.3 || w < line * 0.06 || w > line * 2.5 || cells.length > w * h * 0.85) continue
+    letterInk += cells.length
+    const x = box.x0 + ((left + right) / 2 - pad) * scaleX
+    const y = box.y0 + ((top + bottom) / 2 - pad) * scaleY
+    if (read.some((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)) continue
+    lost.push({ x0: x - (w / 2) * scaleX, x1: x + (w / 2) * scaleX, y0: y - (h / 2) * scaleY, y1: y + (h / 2) * scaleY })
+  }
+  if (letterInk < ink * 0.5) return null
+  // Tres letras seguidas ya son texto; las que quedan sueltas son bordes de palabras leídas.
+  lost.sort((a, b) => a.x0 - b.x0)
+  let run: Box[] = []
+  let best: Box[] = []
+  for (const letter of lost) {
+    if (run.length && letter.x0 - Math.max(...run.map((b) => b.x1)) > line * 0.8 * scaleX) run = []
+    run.push(letter)
+    if (run.length > best.length) best = run
+  }
+  if (best.length < 3) return null
+  return {
+    x0: Math.min(...best.map((b) => b.x0)),
+    x1: Math.max(...best.map((b) => b.x1)),
+    y0: Math.min(...best.map((b) => b.y0)),
+    y1: Math.max(...best.map((b) => b.y1)),
+  }
+}
+
+/** De los trozos perdidos, los que de verdad pueden ser texto del libro. */
+export function realGaps(gaps: Box[], lines: ReadLine[], row: number): Box[] {
+  // Dentro de una foto solo se leen restos: lo que falta de verdad está junto a líneas bien leídas.
+  const sure = lines.filter((line) => line.solid >= 8)
+  const middle = (box: Box) => (box.y0 + box.y1) / 2
+  const sorted = (values: number[]) => values.sort((a, b) => a - b)
+  const left = sorted(sure.map((line) => line.x0))
+  const right = sorted(sure.map((line) => line.x1))
+  // Fuera de la columna asoman sombras y la página vecina.
+  const column = sure.length > 5 ? { x0: left[Math.floor(left.length * 0.1)] - 0.01, x1: right[Math.floor(right.length * 0.9)] + 0.01 } : { x0: 0, x1: 1 }
+  const within = gaps.filter((gap) => {
+    const x = (gap.x0 + gap.x1) / 2
+    return x > column.x0 && x < column.x1 && (!sure.length || sure.some((line) => Math.abs(middle(line) - middle(gap)) < row * 2.5))
+  })
+  // Una pieza más alta que una fila es un dibujo o una foto, y lo que la rodea también.
+  return within.some((gap) => gap.y1 - gap.y0 > row * 1.7) ? [] : within
+}
+
 export interface ReadWord extends Box {
   text: string
   confidence: number
@@ -239,6 +341,9 @@ export interface ReadLine extends Line {
   solid: number
   words: ReadWord[]
 }
+
+/** Se da por leída: basta una confianza media. */
+export const isRead = (word: ReadWord) => word.confidence >= 40
 
 export const isSolid = (word: ReadWord) => word.confidence >= 60 && /[\p{L}\p{N}]/u.test(word.text)
 

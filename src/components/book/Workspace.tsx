@@ -1,7 +1,8 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { SPRING_SOFT, SPRING_TACTILE } from '../../lib/motion'
-import { isIncomplete, type BookSession, type Progress } from '../../lib/session'
+import { reviewOf } from '../../lib/review'
+import type { BookSession, Progress } from '../../lib/session'
 import { useCleanBook } from '../../lib/useCleanBook'
 import type { Language } from '../../lib/types'
 import BottomSheet from '../ui/BottomSheet'
@@ -53,9 +54,9 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
     [session, doc.numPages, version],
   )
   const review = useMemo(
-    () => [...session.pages.values()].filter(isIncomplete).map((record) => record.page).sort((a, b) => a - b),
+    () => [...session.pages.values()].filter((record) => reviewOf(record, cleaned.words.get(record.page))).map((record) => record.page).sort((a, b) => a - b),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- igual que arriba
-    [session, version],
+    [session, version, cleaned],
   )
 
   const ready = states.filter((s) => s === 'ocr' || s === 'native').length
@@ -93,6 +94,19 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
     setWhole(false)
     setSelected(page)
   }, [])
+
+  const nextReview = review.find((page) => page > selected) ?? review[0]
+
+  function approve(move: boolean) {
+    const left = review.filter((page) => page !== selected)
+    session.approve(selected)
+    setToast(
+      !left.length ? t('Listo. No quedan páginas con dudas', 'Done. No more pages to check')
+        : left.length === 1 ? t('Anotado. Queda 1 página con dudas', 'Noted. 1 page left to check')
+        : t(`Anotado. Quedan ${left.length} páginas con dudas`, `Noted. ${left.length} pages left to check`),
+    )
+    if (move && left.length) select(left.find((page) => page > selected) ?? left[0])
+  }
 
   function readRest() {
     setFrom('1')
@@ -164,15 +178,15 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
           {notice && <p className="problem" role="alert">{notice}</p>}
         </section>
 
-        <PageStrip session={session} states={states} selected={selected} onSelect={select} />
+        <PageStrip doubtful={review} states={states} selected={selected} onSelect={select} />
 
         <div className="shortcuts">
           <button aria-pressed={whole} disabled={!cleaned.book} onClick={() => setWhole(!whole)}>
             {whole ? t('Volver a la página', 'Back to the page') : t('Libro completo', 'Whole book')}
           </button>
           {review.length > 0 && (
-            <button className="to-review" onClick={() => select(review.find((page) => page > selected) ?? review[0])}>
-              {review.length} {t('por revisar', 'to review')} <Icon name="next" size={18} />
+            <button className="to-review" onClick={() => select(nextReview)}>
+              {review.length} {t('con dudas', 'to check')} <Icon name="next" size={18} />
             </button>
           )}
         </div>
@@ -187,7 +201,9 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
             page={selected}
             state={states[selected - 1]}
             text={session.pages.get(selected)?.edited ?? cleaned.pages.get(selected)}
+            review={reviewOf(session.pages.get(selected), cleaned.words.get(selected))}
             onSelect={select}
+            onApprove={approve}
             onReread={() => (session.pages.get(selected)?.edited == null ? reread() : setSheet('reread'))}
           />
         )}
@@ -221,7 +237,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
         </div>
       </div>
 
-      <ExportSheet open={sheet === 'export'} book={cleaned.book} name={name} pending={doc.numPages - ready} onClose={() => setSheet(null)} onDone={setToast} />
+      <ExportSheet open={sheet === 'export'} book={cleaned.book} name={name} pending={doc.numPages - ready} scanned={ready > copied} doubtful={review.length} onClose={() => setSheet(null)} onDone={setToast} />
 
       <BottomSheet open={sheet === 'reread'} title={t('¿Volver a leer la página?', 'Read the page again?')} onClose={() => setSheet(null)}>
         <p>{t(`Se perderán las correcciones que hiciste en la página ${selected}.`, `The corrections you made on page ${selected} will be lost.`)}</p>

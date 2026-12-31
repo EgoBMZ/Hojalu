@@ -1,10 +1,13 @@
 import { cleanBook, joinPages } from './clean'
-import type { Line } from './types'
+import { wordsToCheck } from './review'
+import type { Doubt, Line } from './types'
 
 export interface CleanRequest {
   id: number
   raw: Map<number, Line[]>
   edited: Map<number, string>
+  /** Palabras leídas con poca confianza en cada página. */
+  doubts: Map<number, Doubt[]>
   dropRunning: boolean
 }
 
@@ -12,6 +15,8 @@ export interface CleanResult {
   id: number
   pages: Map<number, string>
   book: string
+  /** De las dudosas, las que el resto del libro no confirma. */
+  words: Map<number, Doubt[]>
 }
 
 const scope = self as unknown as {
@@ -19,10 +24,11 @@ const scope = self as unknown as {
   postMessage(message: CleanResult): void
 }
 
-scope.onmessage = ({ data: { id, raw, edited, dropRunning } }) => {
+scope.onmessage = ({ data: { id, raw, edited, doubts, dropRunning } }) => {
   const { pages, vocabulary } = cleanBook(raw, dropRunning)
   const texts = [...raw.keys()]
     .sort((a, b) => a - b)
     .map((page) => ({ page, text: edited.get(page) ?? pages.get(page) ?? '' }))
-  scope.postMessage({ id, pages, book: joinPages(texts, vocabulary) })
+  const words = new Map(texts.map(({ page, text }) => [page, wordsToCheck(doubts.get(page) ?? [], text, vocabulary)]))
+  scope.postMessage({ id, pages, book: joinPages(texts, vocabulary), words })
 }

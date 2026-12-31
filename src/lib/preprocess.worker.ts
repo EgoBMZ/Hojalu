@@ -1,12 +1,15 @@
-import { uncoveredInk, unreadSegments, type Box } from './coverage'
-import { dewarp } from './dewarp'
+import { findGaps, uncoveredInk, unreadSegments, type ReadLine } from './coverage'
+import { boxInPhoto, dewarp, type RowInPhoto } from './dewarp'
 import { flattenIllumination } from './preprocess'
+import type { Box } from './types'
 
 export type FilterRequest =
   | { kind: 'load'; bitmap: ImageBitmap; straighten: boolean }
   | { kind: 'image'; longSide: number }
   | { kind: 'uncovered'; boxes: Box[] }
   | { kind: 'segments'; boxes: Box[]; clipped: boolean }
+  | { kind: 'gaps'; lines: ReadLine[] }
+  | { kind: 'locate'; boxes: Box[] }
 
 export interface SegmentImage {
   box: Box
@@ -23,6 +26,8 @@ const scope = self as unknown as {
 
 /** La página en curso, ya aplanada; se reutiliza para cada lectura. */
 let current: ImageData | null = null
+/** Curva que tenía la página antes de enderezarla. */
+let curve: RowInPhoto = (_, y) => y
 
 async function handle(request: FilterRequest) {
   if (request.kind === 'load') {
@@ -32,12 +37,14 @@ async function handle(request: FilterRequest) {
     request.bitmap.close()
     current = context.getImageData(0, 0, width, height)
     flattenIllumination(current.data, width, height)
-    if (request.straighten) dewarp(current.data, width, height)
+    curve = request.straighten ? dewarp(current.data, width, height) : (_, y) => y
     return null
   }
   if (!current) throw new Error('No hay ninguna página cargada')
   const { width, height } = current
   if (request.kind === 'uncovered') return uncoveredInk(current.data, width, height, request.boxes)
+  if (request.kind === 'gaps') return findGaps(current.data, width, height, request.lines)
+  if (request.kind === 'locate') return request.boxes.map((box) => boxInPhoto(box, curve, width, height))
   if (request.kind === 'segments')
     return Promise.all(
       unreadSegments(current.data, width, height, request.boxes, request.clipped).map(async (segment): Promise<SegmentImage> => {

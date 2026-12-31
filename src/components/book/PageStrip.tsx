@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { isIncomplete, type BookSession, type PageState } from '../../lib/session'
+import type { PageState } from '../../lib/session'
 import { t } from '../../lib/i18n'
 
 const ITEM = 72 // ancho de cada página más su separación, igual que en book.css
@@ -13,14 +13,15 @@ const labels = (): Record<PageState, string> => ({
 })
 
 interface Props {
-  session: BookSession
+  /** Páginas que conviene revisar. */
+  doubtful: number[]
   states: PageState[]
   selected: number
   onSelect(page: number): void
 }
 
 /** Tira de páginas. Solo existen en el DOM las que se ven, aunque el libro tenga cientos. */
-export default function PageStrip({ session, states, selected, onSelect }: Props) {
+export default function PageStrip({ doubtful, states, selected, onSelect }: Props) {
   const strip = useRef<HTMLDivElement>(null)
   const [range, setRange] = useState([0, 14])
   const touched = useRef(0)
@@ -72,7 +73,7 @@ export default function PageStrip({ session, states, selected, onSelect }: Props
         {states.slice(range[0], range[1]).map((state, k) => {
           const i = range[0] + k
           const page = i + 1
-          const review = isIncomplete(session.pages.get(page))
+          const review = doubtful.includes(page)
           const fresh = track.fresh.includes(i)
           return (
             <button
@@ -80,7 +81,7 @@ export default function PageStrip({ session, states, selected, onSelect }: Props
               className={`leaf ${state} ${review ? 'review' : ''} ${fresh ? 'fresh' : ''}`}
               style={{ transform: `translateX(${i * ITEM}px)` }}
               aria-current={selected === page}
-              aria-label={`${t('Página', 'Page')} ${page}, ${labels()[state]}${review ? t(', por revisar', ', needs review') : ''}`}
+              aria-label={`${t('Página', 'Page')} ${page}, ${labels()[state]}${review ? t(', con dudas', ', worth checking') : ''}`}
               onClick={() => {
                 touch()
                 onSelect(page)
@@ -92,7 +93,7 @@ export default function PageStrip({ session, states, selected, onSelect }: Props
                 {(state === 'ocr' || state === 'native') && !review && (
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M6 12.5l4 4L18 8" /></svg>
                 )}
-                {(review || state === 'error') && <em>!</em>}
+                {(review || state === 'error') && <em>{review ? '?' : '!'}</em>}
               </span>
               <b>{page}</b>
             </button>

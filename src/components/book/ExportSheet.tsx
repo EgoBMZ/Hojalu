@@ -11,6 +11,10 @@ interface Props {
   book: string
   name: string
   pending: number
+  /** Hay páginas leídas de una foto. */
+  scanned: boolean
+  /** Cuántas páginas quedan con dudas. */
+  doubtful: number
   onClose(): void
   onDone(message: string): void
 }
@@ -21,7 +25,7 @@ const formats = (): [ExportFormat, string, string][] => [
   ['md', 'Markdown', t('Conserva los títulos', 'Keeps the headings')],
 ]
 
-export default function ExportSheet({ open, book, name, pending, onClose, onDone }: Props) {
+export default function ExportSheet({ open, book, name, pending, scanned, doubtful, onClose, onDone }: Props) {
   const [format, setFormat] = useState<ExportFormat>('docx')
   const share = canShareFiles()
 
@@ -57,6 +61,13 @@ export default function ExportSheet({ open, book, name, pending, onClose, onDone
           </button>
         ))}
       </div>
+      {scanned && (
+        <p className="sheet-hint">
+          {t('Leer fotos nunca es exacto al 100 %, así que puede quedar algún error.', 'Reading photos is never 100% exact, so a few mistakes may remain.')}
+          {doubtful === 1 && t(' Hay 1 página con dudas que puedes mirar antes.', ' There is 1 page you may want to check first.')}
+          {doubtful > 1 && t(` Hay ${doubtful} páginas con dudas que puedes mirar antes.`, ` There are ${doubtful} pages you may want to check first.`)}
+        </p>
+      )}
       <div className="sheet-actions">
         {share && <Press className="full" onClick={send}><Icon name="share" /> {t('Compartir', 'Share')}</Press>}
         <Press
