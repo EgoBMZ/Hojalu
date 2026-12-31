@@ -4,6 +4,7 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { Line } from './types'
 import { vendorUrl } from './vendor'
+import { t } from './i18n'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -155,6 +156,6 @@ export async function renderPreview(pdf: Pdf, pageNumber: number) {
   bitmap.close()
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
   release(canvas)
-  if (!blob) throw new Error('No se pudo dibujar la página')
+  if (!blob) throw new Error(t('No se pudo dibujar la página', 'The page could not be drawn'))
   return blob
 }

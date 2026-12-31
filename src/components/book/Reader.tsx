@@ -7,6 +7,7 @@ import { isIncomplete, type BookSession, type PageState } from '../../lib/sessio
 import Face from '../ui/Face'
 import Icon from '../ui/Icon'
 import Press from '../ui/Press'
+import { t } from '../../lib/i18n'
 
 interface Props {
   session: BookSession
@@ -19,7 +20,7 @@ interface Props {
 }
 
 type View = 'clean' | 'photo' | 'raw'
-const VIEWS: [View, string][] = [['clean', 'Texto'], ['photo', 'Foto'], ['raw', 'Sin limpiar']]
+const views = (): [View, string][] => [['clean', t('Texto', 'Text')], ['photo', t('Foto', 'Photo')], ['raw', t('Sin limpiar', 'Raw')]]
 
 const slide = {
   enter: (way: number) => ({ opacity: 0, x: way * 48 }),
@@ -55,25 +56,25 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
   }
 
   return (
-    <section className="reader" aria-label={`Página ${page}`}>
+    <section className="reader" aria-label={`${t('Página', 'Page')} ${page}`}>
       <div className="reader-head">
-        <Press look="round" aria-label="Página anterior" disabled={page <= 1} onClick={() => go(-1)}><Icon name="back" /></Press>
+        <Press look="round" aria-label={t('Página anterior', 'Previous page')} disabled={page <= 1} onClick={() => go(-1)}><Icon name="back" /></Press>
         <p>
-          <strong>Página {page}</strong>
+          <strong>{t('Página', 'Page')} {page}</strong>
           <small>
             {state === 'ocr'
-              ? review ? 'Compárala con la foto' : record?.edited != null ? 'Corregida por ti' : 'Leída de la foto'
-              : state === 'native' ? 'Texto copiado del PDF'
-              : state === 'working' ? 'Leyendo…'
-              : state === 'queued' ? 'En cola'
-              : state === 'error' ? 'No se pudo leer' : 'Sin leer'}
+              ? review ? t('Compárala con la foto', 'Compare it with the photo') : record?.edited != null ? t('Corregida por ti', 'Corrected by you') : t('Leída de la foto', 'Read from the photo')
+              : state === 'native' ? t('Texto copiado del PDF', 'Text copied from the PDF')
+              : state === 'working' ? t('Leyendo…', 'Reading…')
+              : state === 'queued' ? t('En cola', 'Queued')
+              : state === 'error' ? t('No se pudo leer', 'Could not be read') : t('Sin leer', 'Not read')}
           </small>
         </p>
-        <Press look="round" aria-label="Página siguiente" disabled={page >= total} onClick={() => go(1)}><Icon name="next" /></Press>
+        <Press look="round" aria-label={t('Página siguiente', 'Next page')} disabled={page >= total} onClick={() => go(1)}><Icon name="next" /></Press>
       </div>
 
-      <div className="tabs" role="group" aria-label="Qué ver">
-        {VIEWS.map(([id, label]) => (
+      <div className="tabs" role="group" aria-label={t('Qué ver', 'What to show')}>
+        {views().map(([id, label]) => (
           <button key={id} className={id === 'photo' ? 'only-narrow' : ''} aria-pressed={view === id} onClick={() => { setView(id); setEditing(false) }}>
             {view === id && <m.span className="tab-pill" layoutId="tab" transition={SPRING_TACTILE} />}
             <span>{label}</span>
@@ -132,12 +133,12 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
       {ready && view !== 'raw' && (
         <div className="reader-tools">
           <Press look={editing ? 'marker' : 'soft'} onClick={() => { setView('clean'); setEditing(!editing) }}>
-            <Icon name={editing ? 'check' : 'pencil'} size={20} /> {editing ? 'Listo' : 'Corregir'}
+            <Icon name={editing ? 'check' : 'pencil'} size={20} /> {editing ? t('Listo', 'Done') : t('Corregir', 'Edit')}
           </Press>
           {record?.edited != null && (
-            <Press look="soft" onClick={() => session.edit(page, null)}><Icon name="undo" size={20} /> Deshacer</Press>
+            <Press look="soft" onClick={() => session.edit(page, null)}><Icon name="undo" size={20} /> {t('Deshacer', 'Undo')}</Press>
           )}
-          <Press look="soft" disabled={!!session.progress || session.elsewhere} onClick={onReread}><Icon name="scan" size={20} /> Releer</Press>
+          <Press look="soft" disabled={!!session.progress || session.elsewhere} onClick={onReread}><Icon name="scan" size={20} /> {t('Releer', 'Read again')}</Press>
         </div>
       )}
     </section>
@@ -145,7 +146,7 @@ export default function Reader({ session, page, state, text, onSelect, onReread 
 }
 
 function Clean({ text, joined }: { text: string; joined?: Set<string> }) {
-  if (!text) return <p className="empty">Esta página no tiene texto.</p>
+  if (!text) return <p className="empty">{t('Esta página no tiene texto.', 'This page has no text.')}</p>
   return (
     <div className="prose">
       {text.split('\n\n').map((paragraph, i) =>
@@ -177,7 +178,7 @@ function Editor({ text, page, onChange }: { text: string; page: number; onChange
     <textarea
       ref={area}
       id="text"
-      aria-label={`Texto de la página ${page}`}
+      aria-label={t(`Texto de la página ${page}`, `Text of page ${page}`)}
       value={value}
       spellCheck={false}
       onChange={(e) => {
@@ -193,15 +194,15 @@ function Waiting({ state, onReread }: { state: PageState; onReread(): void }) {
     return (
       <div className="waiting">
         <Face mood="sleep" />
-        <p>No se pudo leer esta página.</p>
-        <Press look="soft" onClick={onReread}>Intentarlo otra vez</Press>
+        <p>{t('No se pudo leer esta página.', 'This page could not be read.')}</p>
+        <Press look="soft" onClick={onReread}>{t('Intentarlo otra vez', 'Try again')}</Press>
       </div>
     )
   const busy = state !== 'pending'
   return (
     <div className="waiting">
       <Face mood={busy ? 'busy' : 'sleep'} />
-      <p>{busy ? 'El texto aparecerá aquí en un momento.' : 'Esta página todavía no se ha leído.'}</p>
+      <p>{busy ? t('El texto aparecerá aquí en un momento.', 'The text will appear here in a moment.') : t('Esta página todavía no se ha leído.', 'This page has not been read yet.')}</p>
       {busy && <div className="skeleton" aria-hidden="true">{[94, 100, 97, 88, 99, 62].map((w, i) => <i key={i} style={{ width: `${w}%`, '--i': i } as React.CSSProperties} />)}</div>}
     </div>
   )
@@ -234,11 +235,11 @@ function Photo({ session, page }: { session: BookSession; page: number }) {
   }, [session, page])
 
   const shown = image?.page === page ? image : null
-  if (shown && !shown.url) return <p className="empty">No se pudo mostrar la foto.</p>
+  if (shown && !shown.url) return <p className="empty">{t('No se pudo mostrar la foto.', 'The photo could not be shown.')}</p>
   return (
-    <button className={`photo ${zoom ? 'zoom' : ''}`} aria-label={zoom ? 'Alejar la foto' : 'Acercar la foto'} onClick={() => setZoom(!zoom)}>
+    <button className={`photo ${zoom ? 'zoom' : ''}`} aria-label={zoom ? t('Alejar la foto', 'Zoom out') : t('Acercar la foto', 'Zoom in')} onClick={() => setZoom(!zoom)}>
       {shown?.url ? (
-        <m.img key={page} src={shown.url} alt={`Foto de la página ${page}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} />
+        <m.img key={page} src={shown.url} alt={t(`Foto de la página ${page}`, `Photo of page ${page}`)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} />
       ) : (
         <span className="photo-wait"><Face mood="busy" /></span>
       )}

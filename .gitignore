@@ -26,5 +26,8 @@ dist-ssr
 # Binarios copiados desde node_modules por vite.config.ts
 public/vendor
 
+# Estrellas del repositorio, consultadas al compilar
+public/stars.json
+
 # Libros de prueba
 context

@@ -1,5 +1,7 @@
 # Hojalu
 
+[English](README.en.md)
+
 Convierte libros en PDF, normales o escaneados, en texto limpio que puedes leer, corregir y exportar. Funciona en el navegador del móvil o del ordenador, y el PDF nunca sale de tu equipo.
 
 **[Abrir Hojalu](https://egobmz.github.io/Hojalu/)**
@@ -85,7 +87,7 @@ Confírmalo con esta frase en tu primer *pull request*: «Acepto las condiciones
 
 ### Por dónde empezar
 
-- Añadir un idioma.
+- Añadir un idioma de lectura.
 - Mejorar la lectura de fotos oscuras, borrosas o muy curvadas.
 - Probarlo en móviles distintos y contar cómo va.
 
@@ -114,7 +116,11 @@ src/
 vite.config.ts        copia los motores a public/vendor y genera dist/sw.js
 ```
 
-### Añadir un idioma
+### Textos de la web
+
+La web está en español e inglés. Cada texto se escribe en los dos idiomas en el mismo sitio, con `t('español', 'English')` de `src/lib/i18n.ts`.
+
+### Añadir un idioma de lectura
 
 1. Instala `@tesseract.js-data/<código>`.
 2. Añade el código a la lista de `vite.config.ts`.

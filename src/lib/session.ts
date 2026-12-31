@@ -5,6 +5,7 @@ import { canReadOffline } from './offline'
 import { closePdf, inspectScan, openPdf, readNativeLines, renderForOcr, type Pdf } from './pdf'
 import { beingRead, listen, reserve, tell, type News } from './tabs'
 import type { DocRecord, Language, Line, PageRecord } from './types'
+import { t } from './i18n'
 
 export type PageState = 'pending' | 'queued' | 'working' | 'native' | 'ocr' | 'error'
 
@@ -138,7 +139,7 @@ export class BookSession {
 
   #warnStorage() {
     this.notice =
-      'El navegador no deja guardar el progreso. Puedes seguir, pero exporta el texto antes de cerrar la pestaña.'
+      t('El navegador no deja guardar el progreso. Puedes seguir, pero exporta el texto antes de cerrar la pestaña.', 'The browser will not let us save your progress. You can continue, but export the text before closing the tab.')
   }
 
   stateOf(page: number): PageState {
@@ -261,7 +262,7 @@ export class BookSession {
       }
 
       if (queue.length && !navigator.onLine && !(await canReadOffline(this.doc.language))) {
-        this.notice = 'Falta descargar el lector. Conéctate a internet una vez y después podrás leer sin conexión.'
+        this.notice = t('Falta descargar el lector. Conéctate a internet una vez y después podrás leer sin conexión.', 'The reader still needs to be downloaded. Connect to the internet once and then you can read offline.')
         return
       }
 
@@ -294,7 +295,7 @@ export class BookSession {
             console.error(`Página ${page}:`, error)
             this.#transient.set(page, 'error')
             pageDone()
-            if (++failuresInARow >= 4) throw new Error('El motor de OCR falló en varias páginas seguidas.', { cause: error })
+            if (++failuresInARow >= 4) throw new Error(t('El motor de OCR falló en varias páginas seguidas.', 'The OCR engine failed on several pages in a row.'), { cause: error })
             // El worker pudo quedar inutilizado: se sustituye por uno nuevo.
             lane.dispose()
             lanes.delete(lane)
@@ -309,7 +310,7 @@ export class BookSession {
       active = false
       this.#cancel?.()
       if (!(error instanceof Cancelled))
-        this.notice = `${error instanceof Error ? error.message : error} Recarga la página e inténtalo de nuevo.`
+        this.notice = `${error instanceof Error ? error.message : error} ${t('Recarga la página e inténtalo de nuevo.', 'Reload the page and try again.')}`
     } finally {
       allowSleep()
       filter.dispose()

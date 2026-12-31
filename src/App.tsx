@@ -7,6 +7,7 @@ import { listen, tell } from './lib/tabs'
 import { EASE_EDITORIAL } from './lib/motion'
 import type { BookSession } from './lib/session'
 import type { Language } from './lib/types'
+import { t, useLang } from './lib/i18n'
 
 // El motor de PDF pesa: se descarga aparte para que la portada abra al instante en el móvil.
 const loadEngine = () => Promise.all([import('./lib/session'), import('./components/book/Workspace')])
@@ -14,9 +15,9 @@ const Workspace = lazy(() => import('./components/book/Workspace'))
 
 function explain(error: unknown) {
   const name = error instanceof Error ? error.name : ''
-  if (name === 'PasswordException') return 'Este PDF tiene contraseña. Guarda una copia sin protección y vuelve a abrirla.'
-  if (name === 'InvalidPDFException') return 'El archivo no es un PDF válido o está dañado.'
-  return `No se pudo abrir el PDF. ${error instanceof Error ? error.message : ''}`
+  if (name === 'PasswordException') return t('Este PDF tiene contraseña. Guarda una copia sin protección y vuelve a abrirla.', 'This PDF has a password. Save an unprotected copy and open that one.')
+  if (name === 'InvalidPDFException') return t('El archivo no es un PDF válido o está dañado.', 'The file is not a valid PDF or is damaged.')
+  return `${t('No se pudo abrir el PDF.', 'The PDF could not be opened.')} ${error instanceof Error ? error.message : ''}`
 }
 
 const screen = {
@@ -43,6 +44,7 @@ const bookInHistory = (): string | null => {
 }
 
 export default function App() {
+  useLang()
   const input = useRef<HTMLInputElement>(null)
   const [session, setSession] = useState<BookSession | null>(null)
   // Ya había texto de este libro y se volvió a elegir el archivo: conviene explicarlo.
@@ -87,7 +89,7 @@ export default function App() {
     else {
       history.replaceState(null, '')
       // En navegación privada, Safari guarda el texto pero no el archivo.
-      if (doc) setProblem(`Vuelve a elegir «${doc.name}» para continuar. Su texto está guardado.`)
+      if (doc) setProblem(t(`Vuelve a elegir «${doc.name}» para continuar. Su texto está guardado.`, `Choose “${doc.name}” again to continue. Its text is saved.`))
     }
     setRestoring(false)
   }, [open])
@@ -98,7 +100,7 @@ export default function App() {
     session.close()
     await deleteDoc(id).then(
       () => tell({ id, kind: 'deleted' }),
-      () => setProblem('No se pudo borrar el libro. Inténtalo otra vez.'),
+      () => setProblem(t('No se pudo borrar el libro. Inténtalo otra vez.', 'The book could not be deleted. Please try again.')),
     )
     history.back()
   }
@@ -107,7 +109,7 @@ export default function App() {
     async (file: File | undefined) => {
       if (!file) return
       if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
-        setProblem(`«${file.name}» no es un PDF.`)
+        setProblem(t(`«${file.name}» no es un PDF.`, `“${file.name}” is not a PDF.`))
         return
       }
       const known = (await listDocs().catch(() => [])).find((doc) => doc.name === file.name)
@@ -131,7 +133,7 @@ export default function App() {
     if (!session) return
     return listen(({ id, kind }) => {
       if (kind !== 'deleted' || id !== session.doc.id) return
-      setProblem('Este libro se borró en otra pestaña.')
+      setProblem(t('Este libro se borró en otra pestaña.', 'This book was deleted in another tab.'))
       history.back()
     })
   }, [session])
@@ -199,7 +201,7 @@ export default function App() {
               </Suspense>
             </m.div>
           ) : restoring ? (
-            <div key="restoring" className="restoring" role="status"><Face mood="busy" /><p>Abriendo tu libro…</p></div>
+            <div key="restoring" className="restoring" role="status"><Face mood="busy" /><p>{t('Abriendo tu libro…', 'Opening your book…')}</p></div>
           ) : (
             <m.div key="home" {...screen}>
               <Home
@@ -217,8 +219,8 @@ export default function App() {
           {dragging && (
             <m.div className="drop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
               <svg aria-hidden="true"><rect width="100%" height="100%" rx="28" /></svg>
-              <m.strong initial={{ scale: 0.9 }} animate={{ scale: 1 }}>Suelta tu PDF aquí</m.strong>
-              <span>Se leerá en tu equipo</span>
+              <m.strong initial={{ scale: 0.9 }} animate={{ scale: 1 }}>{t('Suelta tu PDF aquí', 'Drop your PDF here')}</m.strong>
+              <span>{t('Se leerá en tu equipo', 'It will be read on your device')}</span>
             </m.div>
           )}
         </AnimatePresence>

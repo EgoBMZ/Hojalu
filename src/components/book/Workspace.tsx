@@ -7,20 +7,22 @@ import type { Language } from '../../lib/types'
 import BottomSheet from '../ui/BottomSheet'
 import Face from '../ui/Face'
 import Icon from '../ui/Icon'
+import LangSwitch from '../ui/LangSwitch'
 import Odometer from '../ui/Odometer'
 import Press from '../ui/Press'
 import ExportSheet from './ExportSheet'
 import PageStrip from './PageStrip'
 import Reader from './Reader'
 import { LanguagePicker, Switch } from './Setup'
+import { t } from '../../lib/i18n'
 
 function remaining(progress: Progress) {
-  if (progress.phase === 'inspect') return 'Buscando texto que ya esté en el PDF'
-  if (progress.ocrDone < 3) return 'Calculando cuánto falta'
+  if (progress.phase === 'inspect') return t('Buscando texto que ya esté en el PDF', 'Looking for text already in the PDF')
+  if (progress.ocrDone < 3) return t('Calculando cuánto falta', 'Working out how long is left')
   const seconds = Math.round(((progress.ocrElapsed / progress.ocrDone) * (progress.ocrTotal - progress.ocrDone)) / 1000)
-  if (seconds < 60) return 'Queda menos de un minuto'
+  if (seconds < 60) return t('Queda menos de un minuto', 'Less than a minute left')
   const minutes = Math.round(seconds / 60)
-  return minutes === 1 ? 'Queda 1 minuto' : `Quedan unos ${minutes} minutos`
+  return minutes === 1 ? t('Queda 1 minuto', '1 minute left') : t(`Quedan unos ${minutes} minutos`, `About ${minutes} minutes left`)
 }
 
 interface Props {
@@ -37,7 +39,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
   const [selected, setSelected] = useState(1)
   const [whole, setWhole] = useState(false)
   const [sheet, setSheet] = useState<'settings' | 'export' | 'reread' | 'delete' | null>(null)
-  const [toast, setToast] = useState<string | null>(known ? 'Ya tenías este libro. Sigues donde lo dejaste' : null)
+  const [toast, setToast] = useState<string | null>(known ? t('Ya tenías este libro. Sigues donde lo dejaste', 'You already had this book. Picking up where you left off') : null)
   const [dropRunning, setDropRunning] = useState(true)
   const [redo, setRedo] = useState(false)
   const [forceOcr, setForceOcr] = useState(false)
@@ -72,12 +74,12 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
   const percent = progress
     ? Math.floor((progress.done / Math.max(1, progress.total)) * 100)
     : Math.floor((ready / doc.numPages) * 100)
-  const name = doc.name.replace(/\.pdf$/i, '').trim() || 'libro'
+  const name = doc.name.replace(/\.pdf$/i, '').trim() || t('libro', 'book')
 
   // Al terminar una tanda, avisa una vez.
   const wasBusy = useRef(false)
   useEffect(() => {
-    if (wasBusy.current && !busy && complete && !notice) setToast('Tu libro está listo')
+    if (wasBusy.current && !busy && complete && !notice) setToast(t('Tu libro está listo', 'Your book is ready'))
     wasBusy.current = busy
   }, [busy, complete, notice])
 
@@ -125,9 +127,9 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
   return (
     <div className="workspace">
       <header className="book-top">
-        <Press look="round" aria-label="Volver al inicio" onClick={onClose}><Icon name="back" /></Press>
+        <Press look="round" aria-label={t('Volver al inicio', 'Back to home')} onClick={onClose}><Icon name="back" /></Press>
         <h1>{name}</h1>
-        <Press look="round" aria-label="Ajustes de lectura" onClick={() => setSheet('settings')}><Icon name="tune" /></Press>
+        <Press look="round" aria-label={t('Ajustes de lectura', 'Reading settings')} onClick={() => setSheet('settings')}><Icon name="tune" /></Press>
       </header>
 
       <main className="book-main">
@@ -137,25 +139,25 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
             <>
               <p className="percent"><Odometer value={percent} /><small>%</small></p>
               <p className="status-line" role="status">
-                {progress ? remaining(progress) : session.elsewhere ? 'Leyendo en otra pestaña' : complete ? 'Todo el libro está listo' : 'En pausa. Tu avance está guardado'}
+                {progress ? remaining(progress) : session.elsewhere ? t('Leyendo en otra pestaña', 'Reading in another tab') : complete ? t('Todo el libro está listo', 'The whole book is ready') : t('En pausa. Tu avance está guardado', 'Paused. Your progress is saved')}
               </p>
               <div className="bar"><i style={{ transform: `scaleX(${percent / 100})` }} /></div>
               <dl>
-                <div><dt>Listas</dt><dd><Odometer value={ready} /></dd></div>
-                <div><dt>Leídas de foto</dt><dd><Odometer value={ready - copied} /></dd></div>
-                <div><dt>Copiadas</dt><dd><Odometer value={copied} /></dd></div>
+                <div><dt>{t('Listas', 'Ready')}</dt><dd><Odometer value={ready} /></dd></div>
+                <div><dt>{t('Leídas de foto', 'Read from photo')}</dt><dd><Odometer value={ready - copied} /></dd></div>
+                <div><dt>{t('Copiadas', 'Copied')}</dt><dd><Odometer value={copied} /></dd></div>
               </dl>
               {/* Siempre ocupa su sitio: si apareciera y desapareciera, todo lo de abajo saltaría. */}
               <p className="stay">
-                {busy ? 'No cierres esta pestaña mientras lee.' : session.elsewhere ? 'Aquí aparecen las páginas según se leen.' : complete ? 'Toca Exportar para llevártelo.' : 'Puedes seguir cuando quieras.'}
+                {busy ? t('No cierres esta pestaña mientras lee.', 'Do not close this tab while it is reading.') : session.elsewhere ? t('Aquí aparecen las páginas según se leen.', 'Pages appear here as they are read.') : complete ? t('Toca Exportar para llevártelo.', 'Tap Export to take it with you.') : t('Puedes seguir cuando quieras.', 'You can continue whenever you like.')}
               </p>
             </>
           ) : (
             <>
-              <p className="ready-title"><strong>{doc.numPages}</strong> páginas por leer</p>
+              <p className="ready-title"><strong>{doc.numPages}</strong> {t('páginas por leer', 'pages to read')}</p>
               <LanguagePicker value={doc.language} disabled={busy} onChange={setLanguage} />
               <button className="link" onClick={() => setSheet('settings')}>
-                {first === 1 && last === doc.numPages ? 'Leer solo una parte' : `Solo de la ${from} a la ${to}. Cambiar`}
+                {first === 1 && last === doc.numPages ? t('Leer solo una parte', 'Read only part of it') : t(`Solo de la ${from} a la ${to}. Cambiar`, `Only ${from} to ${to}. Change`)}
               </button>
             </>
           )}
@@ -166,11 +168,11 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
 
         <div className="shortcuts">
           <button aria-pressed={whole} disabled={!cleaned.book} onClick={() => setWhole(!whole)}>
-            {whole ? 'Volver a la página' : 'Libro completo'}
+            {whole ? t('Volver a la página', 'Back to the page') : t('Libro completo', 'Whole book')}
           </button>
           {review.length > 0 && (
             <button className="to-review" onClick={() => select(review.find((page) => page > selected) ?? review[0])}>
-              {review.length} por revisar <Icon name="next" size={18} />
+              {review.length} {t('por revisar', 'to review')} <Icon name="next" size={18} />
             </button>
           )}
         </div>
@@ -205,14 +207,14 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
               <span className="dock-fill" style={{ transform: `scaleX(${busy ? percent / 100 : 0})` }} />
               <span className="dock-label">
                 <span className={`play ${busy ? 'is-busy' : ''}`} aria-hidden="true"><i /><i /></span>
-                {busy ? 'Pausar' : rest ? 'Leer el resto' : started ? 'Continuar' : 'Leer el libro'}
+                {busy ? t('Pausar', 'Pause') : rest ? t('Leer el resto', 'Read the rest') : started ? t('Continuar', 'Continue') : t('Leer el libro', 'Read the book')}
               </span>
             </Press>
           )}
           <AnimatePresence initial={false}>
             {started && (
               <m.div className={complete && !busy ? 'main' : ''} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING_SOFT}>
-                <Press disabled={!cleaned.book} onClick={() => setSheet('export')}><Icon name="save" /> Exportar</Press>
+                <Press disabled={!cleaned.book} onClick={() => setSheet('export')}><Icon name="save" /> {t('Exportar', 'Export')}</Press>
               </m.div>
             )}
           </AnimatePresence>
@@ -221,40 +223,41 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
 
       <ExportSheet open={sheet === 'export'} book={cleaned.book} name={name} pending={doc.numPages - ready} onClose={() => setSheet(null)} onDone={setToast} />
 
-      <BottomSheet open={sheet === 'reread'} title="¿Volver a leer la página?" onClose={() => setSheet(null)}>
-        <p>Se perderán las correcciones que hiciste en la página {selected}.</p>
+      <BottomSheet open={sheet === 'reread'} title={t('¿Volver a leer la página?', 'Read the page again?')} onClose={() => setSheet(null)}>
+        <p>{t(`Se perderán las correcciones que hiciste en la página ${selected}.`, `The corrections you made on page ${selected} will be lost.`)}</p>
         <div className="sheet-actions">
-          <Press look="soft" onClick={() => setSheet(null)}>Conservarlas</Press>
-          <Press onClick={reread}>Volver a leer</Press>
+          <Press look="soft" onClick={() => setSheet(null)}>{t('Conservarlas', 'Keep them')}</Press>
+          <Press onClick={reread}>{t('Volver a leer', 'Read again')}</Press>
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'delete'} title="¿Borrar este libro?" onClose={() => setSheet(null)}>
-        <p>Se borrarán de este navegador su copia, el texto y tus correcciones. Tu archivo PDF original no se toca.</p>
+      <BottomSheet open={sheet === 'delete'} title={t('¿Borrar este libro?', 'Delete this book?')} onClose={() => setSheet(null)}>
+        <p>{t('Se borrarán de este navegador su copia, el texto y tus correcciones. Tu archivo PDF original no se toca.', 'This browser’s copy, its text and your corrections will be deleted. Your original PDF file is not touched.')}</p>
         <div className="sheet-actions">
-          <Press look="soft" onClick={() => setSheet(null)}>Conservar</Press>
-          <Press className="danger" onClick={() => void onDelete()}>Borrar</Press>
+          <Press look="soft" onClick={() => setSheet(null)}>{t('Conservar', 'Keep it')}</Press>
+          <Press className="danger" onClick={() => void onDelete()}>{t('Borrar', 'Delete')}</Press>
         </div>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'settings'} title="Ajustes de lectura" onClose={() => setSheet(null)}>
+      <BottomSheet open={sheet === 'settings'} title={t('Ajustes de lectura', 'Reading settings')} onClose={() => setSheet(null)}>
         <LanguagePicker value={doc.language} disabled={busy} onChange={setLanguage} />
         <fieldset className="range" disabled={busy}>
-          <legend>¿Qué páginas?</legend>
-          <label>De la <input id="from" type="number" inputMode="numeric" min={1} max={doc.numPages} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>a la <input id="to" type="number" inputMode="numeric" min={1} max={doc.numPages} value={to} onChange={(e) => setTo(e.target.value)} /></label>
-          <Press look="soft" className="small" onClick={() => { setFrom('1'); setTo(String(doc.numPages)) }}>Todas</Press>
-          {!validRange && <p className="problem">Escribe números entre 1 y {doc.numPages}.</p>}
+          <legend>{t('¿Qué páginas?', 'Which pages?')}</legend>
+          <label>{t('De la', 'From')} <input id="from" type="number" inputMode="numeric" min={1} max={doc.numPages} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label>{t('a la', 'to')} <input id="to" type="number" inputMode="numeric" min={1} max={doc.numPages} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+          <Press look="soft" className="small" onClick={() => { setFrom('1'); setTo(String(doc.numPages)) }}>{t('Todas', 'All')}</Press>
+          {!validRange && <p className="problem">{t('Escribe números entre 1 y', 'Enter numbers between 1 and')} {doc.numPages}.</p>}
         </fieldset>
-        <Switch checked={dropRunning} label="Quitar encabezados y folios" hint="No hace falta volver a leer" onChange={setDropRunning} />
-        <Switch checked={redo} disabled={busy} label="Repetir páginas ya leídas" hint="Se pierden tus correcciones en ellas" onChange={setRedo} />
-        <Switch checked={forceOcr} disabled={busy} label="Leer siempre la imagen" hint="Aunque la página traiga texto" onChange={setForceOcr} />
-        <button className="link delete-book" onClick={() => setSheet('delete')}><Icon name="trash" size={20} /> Borrar este libro</button>
+        <Switch checked={dropRunning} label={t('Quitar encabezados y folios', 'Remove headers and page numbers')} hint={t('No hace falta volver a leer', 'No need to read again')} onChange={setDropRunning} />
+        <Switch checked={redo} disabled={busy} label={t('Repetir páginas ya leídas', 'Repeat pages already read')} hint={t('Se pierden tus correcciones en ellas', 'Your corrections on them are lost')} onChange={setRedo} />
+        <Switch checked={forceOcr} disabled={busy} label={t('Leer siempre la imagen', 'Always read the image')} hint={t('Aunque la página traiga texto', 'Even if the page has text')} onChange={setForceOcr} />
+        <div className="app-lang"><span>{t('Idioma de la app', 'App language')}</span><LangSwitch /></div>
+        <button className="link delete-book" onClick={() => setSheet('delete')}><Icon name="trash" size={20} /> {t('Borrar este libro', 'Delete this book')}</button>
         <div className="sheet-actions">
           {busy ? (
-            <Press onClick={() => setSheet(null)}>Cerrar</Press>
+            <Press onClick={() => setSheet(null)}>{t('Cerrar', 'Close')}</Press>
           ) : (
-            <Press look="marker" disabled={!canStart || session.elsewhere} onClick={start}>{session.elsewhere ? 'Leyendo en otra pestaña' : canStart || !validRange ? 'Leer estas páginas' : 'Ya están leídas'}</Press>
+            <Press look="marker" disabled={!canStart || session.elsewhere} onClick={start}>{session.elsewhere ? t('Leyendo en otra pestaña', 'Reading in another tab') : canStart || !validRange ? t('Leer estas páginas', 'Read these pages') : t('Ya están leídas', 'Already read')}</Press>
           )}
         </div>
       </BottomSheet>

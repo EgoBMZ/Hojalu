@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { SPRING_TACTILE } from '../../lib/motion'
 import Icon from './Icon'
 import Press from './Press'
+import { t } from '../../lib/i18n'
 
 /** El icono de copiar se convierte en una marca durante un momento. */
 export default function CopyButton({ text, label }: { text: string; label: string }) {
@@ -13,7 +14,7 @@ export default function CopyButton({ text, label }: { text: string; label: strin
     return () => clearTimeout(timer)
   }, [done])
   return (
-    <Press look="round" aria-label={done ? 'Copiado' : label} onClick={() => navigator.clipboard.writeText(text).then(() => setDone(true), () => {})}>
+    <Press look="round" aria-label={done ? t('Copiado', 'Copied') : label} onClick={() => navigator.clipboard.writeText(text).then(() => setDone(true), () => {})}>
       <AnimatePresence mode="popLayout" initial={false}>
         <m.span
           key={String(done)}

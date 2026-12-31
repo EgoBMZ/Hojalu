@@ -3,6 +3,7 @@ import { dropRepeats, isSolid, lineFrom, mergeReadings, patchLines, trimGarbage,
 import type { FilterRequest, SegmentImage } from './preprocess.worker'
 import type { Language, Line } from './types'
 import { vendorUrl } from './vendor'
+import { t } from './i18n'
 
 export interface OcrResult {
   lines: Line[]
@@ -73,7 +74,7 @@ export class PageFilter {
         if (data.error) reject(new Error(data.error))
         else resolve(data.value)
       }
-      this.#worker.onerror = (event) => reject(new Error(event.message || 'Falló el preprocesado'))
+      this.#worker.onerror = (event) => reject(new Error(event.message || t('Falló el preprocesado', 'Image processing failed')))
       this.#worker.postMessage({ ...request, id }, request.kind === 'load' ? [request.bitmap] : [])
     })
   }

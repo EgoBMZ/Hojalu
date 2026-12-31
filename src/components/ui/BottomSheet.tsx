@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { SPRING_SHEET } from '../../lib/motion'
 import Icon from './Icon'
 import Press from './Press'
+import { t } from '../../lib/i18n'
 
 interface Props {
   open: boolean
@@ -65,7 +66,7 @@ function Sheet({ title, onClose, children }: Props) {
       >
         <div className="sheet-head" onPointerDown={(e) => drag.start(e)}>
           <h2>{title}</h2>
-          <Press look="round" aria-label="Cerrar" onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
+          <Press look="round" aria-label={t('Cerrar', 'Close')} onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
             <Icon name="close" />
           </Press>
         </div>

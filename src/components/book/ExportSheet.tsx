@@ -4,6 +4,7 @@ import { canShareFiles, download, makeFile, type ExportFormat } from '../../lib/
 import BottomSheet from '../ui/BottomSheet'
 import Icon from '../ui/Icon'
 import Press from '../ui/Press'
+import { t } from '../../lib/i18n'
 
 interface Props {
   open: boolean
@@ -14,10 +15,10 @@ interface Props {
   onDone(message: string): void
 }
 
-const FORMATS: [ExportFormat, string, string][] = [
-  ['docx', 'Word', 'Para editarlo o imprimirlo'],
-  ['txt', 'Texto', 'Se abre en cualquier parte'],
-  ['md', 'Markdown', 'Conserva los títulos'],
+const formats = (): [ExportFormat, string, string][] => [
+  ['docx', 'Word', t('Para editarlo o imprimirlo', 'To edit or print')],
+  ['txt', t('Texto', 'Text'), t('Se abre en cualquier parte', 'Opens anywhere')],
+  ['md', 'Markdown', t('Conserva los títulos', 'Keeps the headings')],
 ]
 
 export default function ExportSheet({ open, book, name, pending, onClose, onDone }: Props) {
@@ -28,9 +29,9 @@ export default function ExportSheet({ open, book, name, pending, onClose, onDone
     try {
       await navigator.clipboard.writeText(toPlainText(book))
       onClose()
-      onDone('Copiado, sin salir de tu navegador')
+      onDone(t('Copiado, sin salir de tu navegador', 'Copied, without leaving your browser'))
     } catch {
-      onDone('El navegador no dejó copiar. Prueba a guardar el archivo.')
+      onDone(t('El navegador no dejó copiar. Prueba a guardar el archivo.', 'The browser blocked copying. Try saving the file.'))
     }
   }
 
@@ -40,15 +41,15 @@ export default function ExportSheet({ open, book, name, pending, onClose, onDone
       await navigator.share(navigator.canShare({ files: [file] }) ? { files: [file] } : { text: toPlainText(book) })
       onClose()
     } catch (error) {
-      if ((error as Error).name !== 'AbortError') onDone('No se pudo compartir. Prueba a guardar el archivo.')
+      if ((error as Error).name !== 'AbortError') onDone(t('No se pudo compartir. Prueba a guardar el archivo.', 'Sharing failed. Try saving the file.'))
     }
   }
 
   return (
-    <BottomSheet open={open} title="Llévate el texto" onClose={onClose}>
-      {pending > 0 && <p className="sheet-note">Faltan {pending} páginas por leer. Se exportará lo que ya está listo.</p>}
-      <div className="formats" role="radiogroup" aria-label="Formato">
-        {FORMATS.map(([id, label, hint]) => (
+    <BottomSheet open={open} title={t('Llévate el texto', 'Take the text with you')} onClose={onClose}>
+      {pending > 0 && <p className="sheet-note">{t(`Faltan ${pending} páginas por leer. Se exportará lo que ya está listo.`, `${pending} pages are still unread. What is ready will be exported.`)}</p>}
+      <div className="formats" role="radiogroup" aria-label={t('Formato', 'Format')}>
+        {formats().map(([id, label, hint]) => (
           <button key={id} role="radio" aria-checked={format === id} className={`format ${id}`} onClick={() => setFormat(id)}>
             <b>.{id}</b>
             <span>{label}<small>{hint}</small></span>
@@ -57,18 +58,18 @@ export default function ExportSheet({ open, book, name, pending, onClose, onDone
         ))}
       </div>
       <div className="sheet-actions">
-        {share && <Press className="full" onClick={send}><Icon name="share" /> Compartir</Press>}
+        {share && <Press className="full" onClick={send}><Icon name="share" /> {t('Compartir', 'Share')}</Press>}
         <Press
           look={share ? 'soft' : 'ink'}
           onClick={() => {
             download(makeFile(book, name, format))
             onClose()
-            onDone(`Guardado como ${name}.${format}`)
+            onDone(t(`Guardado como ${name}.${format}`, `Saved as ${name}.${format}`))
           }}
         >
-          <Icon name="save" /> Guardar
+          <Icon name="save" /> {t('Guardar', 'Save')}
         </Press>
-        <Press look="soft" onClick={copy}><Icon name="copy" /> Copiar</Press>
+        <Press look="soft" onClick={copy}><Icon name="copy" /> {t('Copiar', 'Copy')}</Press>
       </div>
     </BottomSheet>
   )

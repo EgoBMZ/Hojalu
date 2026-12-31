@@ -2,16 +2,17 @@ import { m } from 'framer-motion'
 import { useId } from 'react'
 import { SPRING_TACTILE } from '../../lib/motion'
 import type { Language } from '../../lib/types'
+import { t } from '../../lib/i18n'
 
-const LANGUAGES: [Language, string][] = [['spa', 'Español'], ['eng', 'Inglés'], ['eng+spa', 'Ambos']]
+const languages = (): [Language, string][] => [['spa', t('Español', 'Spanish')], ['eng', t('Inglés', 'English')], ['eng+spa', t('Ambos', 'Both')]]
 
 export function LanguagePicker({ value, disabled, onChange }: { value: Language; disabled: boolean; onChange(value: Language): void }) {
   const id = useId()
   return (
     <fieldset className="languages" disabled={disabled}>
-      <legend>¿En qué idioma está el libro?</legend>
+      <legend>{t('¿En qué idioma está el libro?', 'What language is the book in?')}</legend>
       <div className="tabs">
-        {LANGUAGES.map(([language, label]) => (
+        {languages().map(([language, label]) => (
           <button type="button" key={language} aria-pressed={value === language} onClick={() => onChange(language)}>
             {value === language && <m.span className="tab-pill" layoutId={id} transition={SPRING_TACTILE} />}
             <span>{label}</span>

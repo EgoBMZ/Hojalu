@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { isIncomplete, type BookSession, type PageState } from '../../lib/session'
+import { t } from '../../lib/i18n'
 
 const ITEM = 72 // ancho de cada página más su separación, igual que en book.css
-const LABELS: Record<PageState, string> = {
-  pending: 'sin leer',
-  queued: 'en cola',
-  working: 'leyendo',
-  native: 'texto copiado',
-  ocr: 'leída',
-  error: 'no se pudo leer',
-}
+const labels = (): Record<PageState, string> => ({
+  pending: t('sin leer', 'not read'),
+  queued: t('en cola', 'queued'),
+  working: t('leyendo', 'reading'),
+  native: t('texto copiado', 'text copied'),
+  ocr: t('leída', 'read'),
+  error: t('no se pudo leer', 'could not be read'),
+})
 
 interface Props {
   session: BookSession
@@ -66,7 +67,7 @@ export default function PageStrip({ session, states, selected, onSelect }: Props
   }
 
   return (
-    <div className="strip" ref={strip} onScroll={measure} onPointerDown={touch} onWheel={touch} role="group" aria-label="Páginas del libro">
+    <div className="strip" ref={strip} onScroll={measure} onPointerDown={touch} onWheel={touch} role="group" aria-label={t('Páginas del libro', 'Pages of the book')}>
       <div style={{ width: states.length * ITEM }}>
         {states.slice(range[0], range[1]).map((state, k) => {
           const i = range[0] + k
@@ -79,7 +80,7 @@ export default function PageStrip({ session, states, selected, onSelect }: Props
               className={`leaf ${state} ${review ? 'review' : ''} ${fresh ? 'fresh' : ''}`}
               style={{ transform: `translateX(${i * ITEM}px)` }}
               aria-current={selected === page}
-              aria-label={`Página ${page}, ${LABELS[state]}${review ? ', por revisar' : ''}`}
+              aria-label={`${t('Página', 'Page')} ${page}, ${labels()[state]}${review ? t(', por revisar', ', needs review') : ''}`}
               onClick={() => {
                 touch()
                 onSelect(page)

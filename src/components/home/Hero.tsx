@@ -4,6 +4,7 @@ import Icon from '../ui/Icon'
 import Face from '../ui/Face'
 import Paper from '../ui/Paper'
 import Press from '../ui/Press'
+import { t } from '../../lib/i18n'
 
 interface Props {
   onPick(): void
@@ -37,27 +38,27 @@ export default function Hero({ onPick, opening, problem, dragging }: Props) {
     >
       <m.div className="hero-text" variants={group} initial="hidden" animate="shown">
         <m.p className="pill" variants={lineUp}>
-          <span className="live" /> Todo ocurre en tu navegador
+          <span className="live" /> {t('Todo ocurre en tu navegador', 'Everything happens in your browser')}
         </m.p>
         <h1>
-          <m.span variants={lineUp}>Convierte</m.span>
+          <m.span variants={lineUp}>{t('Convierte', 'Turn your')}</m.span>
           <m.span variants={lineUp}>
-            tus libros <span className="chip-eye" aria-hidden="true"><i /></span>
+            {t('tus libros', 'PDF books')} <span className="chip-eye" aria-hidden="true"><i /></span>
           </m.span>
-          <m.span variants={lineUp}>de PDF</m.span>
+          <m.span variants={lineUp}>{t('de PDF', 'into clean')}</m.span>
           <m.span variants={lineUp}>
-            a <mark>texto</mark>
+            {t('a ', '')}<mark>{t('texto', 'text')}</mark>
           </m.span>
         </h1>
         <m.p className="lead" variants={lineUp}>
-          Elige un PDF, normal o escaneado. Léelo, corrígelo y compártelo desde tu móvil: el archivo nunca sale de él.
+          {t('Elige un PDF, normal o escaneado. Léelo, corrígelo y compártelo desde tu móvil: el archivo nunca sale de él.', 'Choose a PDF, digital or scanned. Read it, fix it and share it from your phone: the file never leaves it.')}
         </m.p>
         <m.div className="cta" variants={lineUp}>
           <Press look="marker" className="big" disabled={!!opening} onClick={onPick}>
-            <span>{opening ? 'Abriendo tu libro…' : 'Elegir un PDF'}</span>
+            <span>{opening ? t('Abriendo tu libro…', 'Opening your book…') : t('Elegir un PDF', 'Choose a PDF')}</span>
             <span className={`dot ${opening ? 'spin' : ''}`}><Icon name={opening ? 'scan' : 'arrow'} /></span>
           </Press>
-          <span className="drag-hint">o arrástralo a cualquier parte de la página</span>
+          <span className="drag-hint">{t('o arrástralo a cualquier parte de la página', 'or drag it anywhere on the page')}</span>
         </m.div>
         {problem && (
           <m.p className="problem" role="alert" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: [0, -6, 6, -3, 0] }}>
@@ -76,9 +77,9 @@ export default function Hero({ onPick, opening, problem, dragging }: Props) {
         </m.div>
         <m.div className="tile t-eye" variants={pop}><span className="eye"><i /></span></m.div>
         <m.div className="tile t-facts" variants={pop}>
-          <span>0 subidas</span>
-          <span>Sin cuenta</span>
-          <span>Gratis</span>
+          <span>{t('0 subidas', '0 uploads')}</span>
+          <span>{t('Sin cuenta', 'No account')}</span>
+          <span>{t('Gratis', 'Free')}</span>
         </m.div>
         <m.div className="tile t-sun" variants={pop}>
           <svg className="rays" viewBox="-50 -50 100 100">
@@ -90,7 +91,7 @@ export default function Hero({ onPick, opening, problem, dragging }: Props) {
         </m.div>
         <m.div className="tile t-word" variants={pop}>
           <span className="cut">rela<b>-</b></span>
-          <span className="cut">ciones</span>
+          <span className="cut">{t('ciones', 'tions')}</span>
         </m.div>
       </m.div>
     </section>

@@ -119,3 +119,7 @@ mark { color: inherit; background: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- idioma de la web ---------- */
+.lang-switch { width: fit-content; font-size: 15px; }
+.app-lang { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-weight: 500; }

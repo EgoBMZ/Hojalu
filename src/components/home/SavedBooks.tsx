@@ -7,6 +7,7 @@ import type { Language } from '../../lib/types'
 import BottomSheet from '../ui/BottomSheet'
 import Icon from '../ui/Icon'
 import Press from '../ui/Press'
+import { t } from '../../lib/i18n'
 
 export type SavedDoc = Awaited<ReturnType<typeof listDocs>>[number]
 
@@ -51,14 +52,14 @@ export default function SavedBooks({ docs: initial, busy, onOpen, onProblem }: P
   async function resume(doc: SavedDoc) {
     const file = (await getDoc(doc.id))?.file
     if (file) onOpen(file, doc.name, doc.language)
-    else onProblem(`Vuelve a elegir «${doc.name}» para continuar. Su texto está guardado.`)
+    else onProblem(t(`Vuelve a elegir «${doc.name}» para continuar. Su texto está guardado.`, `Choose “${doc.name}” again to continue. Its text is saved.`))
   }
 
   if (!docs.length) return null
   return (
     <section className="saved" aria-labelledby="saved-title">
-      <h2 id="saved-title">Tus libros</h2>
-      <p>Toca uno para seguir donde lo dejaste. Solo están en este navegador.</p>
+      <h2 id="saved-title">{t('Tus libros', 'Your books')}</h2>
+      <p>{t('Toca uno para seguir donde lo dejaste. Solo están en este navegador.', 'Tap one to pick up where you left off. They are only in this browser.')}</p>
       <ul>
         <AnimatePresence>
           {docs.map((doc) => {
@@ -73,13 +74,13 @@ export default function SavedBooks({ docs: initial, busy, onOpen, onProblem }: P
                   <span>
                     <strong>{doc.name.replace(/\.pdf$/i, '')}</strong>
                     <small>
-                      {reading.has(doc.id) && <><span className="live" /> Leyendo: </>}
-                      {share === 1 ? `${doc.numPages} páginas listas` : `${doc.donePages} de ${doc.numPages} páginas`}
+                      {reading.has(doc.id) && <><span className="live" /> {t('Leyendo:', 'Reading:')} </>}
+                      {share === 1 ? t(`${doc.numPages} páginas listas`, `${doc.numPages} pages ready`) : t(`${doc.donePages} de ${doc.numPages} páginas`, `${doc.donePages} of ${doc.numPages} pages`)}
                     </small>
                   </span>
                   <Icon name="next" />
                 </Press>
-                <Press look="round" aria-label={`Borrar ${doc.name}`} onClick={() => setDeleting(doc)}>
+                <Press look="round" aria-label={t(`Borrar ${doc.name}`, `Delete ${doc.name}`)} onClick={() => setDeleting(doc)}>
                   <Icon name="trash" size={20} />
                 </Press>
               </m.li>
@@ -87,10 +88,10 @@ export default function SavedBooks({ docs: initial, busy, onOpen, onProblem }: P
           })}
         </AnimatePresence>
       </ul>
-      <BottomSheet open={!!deleting} title="¿Borrar este libro?" onClose={() => setDeleting(null)}>
-        <p>Se borrarán de este navegador la copia de «{deleting?.name}», su texto y tus correcciones. Tu archivo PDF original no se toca.</p>
+      <BottomSheet open={!!deleting} title={t('¿Borrar este libro?', 'Delete this book?')} onClose={() => setDeleting(null)}>
+        <p>{t(`Se borrarán de este navegador la copia de «${deleting?.name}», su texto y tus correcciones. Tu archivo PDF original no se toca.`, `This browser’s copy of “${deleting?.name}”, its text and your corrections will be deleted. Your original PDF file is not touched.`)}</p>
         <div className="sheet-actions">
-          <Press look="soft" onClick={() => setDeleting(null)}>Conservar</Press>
+          <Press look="soft" onClick={() => setDeleting(null)}>{t('Conservar', 'Keep it')}</Press>
           <Press
             className="danger"
             onClick={async () => {
@@ -101,7 +102,7 @@ export default function SavedBooks({ docs: initial, busy, onOpen, onProblem }: P
               setDocs((all) => all.filter((d) => d.id !== id))
             }}
           >
-            Borrar
+            {t('Borrar', 'Delete')}
           </Press>
         </div>
       </BottomSheet>
