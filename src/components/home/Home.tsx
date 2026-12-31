@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { listDocs } from '../../lib/db'
 import type { Language } from '../../lib/types'
+import BackToTop from '../ui/BackToTop'
 import Faq from './Faq'
 import Footer from './Footer'
 import Header from './Header'
@@ -40,6 +41,7 @@ export default function Home({ onPick, onOpen, onProblem, opening, problem, drag
         <OpenSource />
       </main>
       <Footer />
+      <BackToTop />
     </>
   )
 }

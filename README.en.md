@@ -17,6 +17,7 @@ Turns PDF books, digital or scanned, into clean text you can read, edit and expo
 - **Keeps your books.** They appear at the top of the home page, under “Your books”, so you can continue or delete them. If you reload by accident, you return to the same book.
 - **Keeps the pictures.** It extracts the photos and illustrations on each page, without enlarging them, and puts them in place. You can also save them one by one.
 - **Exports** to Word or Markdown, with pictures, or to plain text.
+- **Adapts to you.** Light and dark mode, in Spanish and English.
 - **Works offline.** It installs like an app and, after a download of about 12 MB, reads without internet.
 
 There are no accounts and no server: the book, the text and your corrections are stored only in your browser.

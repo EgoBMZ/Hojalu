@@ -17,6 +17,7 @@ Convierte libros en PDF, normales o escaneados, en texto limpio que puedes leer,
 - **Guarda tus libros.** Aparecen al principio de la portada, en «Tus libros», para continuar o borrarlos. Si recargas la página sin querer, vuelves al mismo libro.
 - **Conserva las fotos.** Recorta las fotos e ilustraciones de cada página, sin ampliarlas, y las coloca en su sitio. Puedes guardarlas sueltas.
 - **Exporta** a Word o Markdown, con fotos, o a texto.
+- **Se adapta a ti.** Modo claro y oscuro, en español e inglés.
 - **Funciona sin conexión.** Se instala como una app y, tras una descarga de unos 12 MB, lee sin internet.
 
 No hay cuentas ni servidor: el libro, el texto y tus correcciones se guardan solo en tu navegador.

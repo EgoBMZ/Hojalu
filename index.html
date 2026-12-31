@@ -11,6 +11,16 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Hojalu" />
     <meta name="theme-color" content="#f6f5f2" />
+    <script>
+      // Antes de dibujar nada, para que en modo oscuro no haya un destello blanco.
+      ;(function () {
+        var theme
+        try { theme = localStorage.getItem('tema') } catch (e) {}
+        if (theme !== 'dark' && theme !== 'light') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = theme
+        if (theme === 'dark') document.querySelector('meta[name="theme-color"]').content = '#161513'
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

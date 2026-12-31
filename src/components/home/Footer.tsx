@@ -8,8 +8,8 @@ export default function Footer() {
   return (
     <footer className="foot">
       <p>
-        {name}
-        {author && <> · {t('Hecho por', 'Made by')} {profile ? <a href={profile} target="_blank" rel="noopener">{author}</a> : author}</>}
+        <strong>{t('Del papel al texto, sin salir de tu equipo.', 'From paper to text, without leaving your device.')}</strong>
+        {author && <>{name}{t(' es un proyecto abierto de ', ' is an open project by ')}{profile ? <a href={profile} target="_blank" rel="noopener">{author}</a> : author}.</>}
       </p>
       {repo && (
         <nav aria-label={t('Proyecto', 'Project')}>

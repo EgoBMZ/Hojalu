@@ -5,12 +5,15 @@ import { reviewOf } from '../../lib/review'
 import type { BookSession, Progress } from '../../lib/session'
 import { useCleanBook } from '../../lib/useCleanBook'
 import type { Language } from '../../lib/types'
+import { setTheme, useTheme } from '../../lib/theme'
+import BackToTop from '../ui/BackToTop'
 import BottomSheet from '../ui/BottomSheet'
 import Face from '../ui/Face'
 import Icon from '../ui/Icon'
 import LangSwitch from '../ui/LangSwitch'
 import Odometer from '../ui/Odometer'
 import Press from '../ui/Press'
+import ThemeButton from '../ui/ThemeButton'
 import ExportSheet from './ExportSheet'
 import PageText from './PageText'
 import PageStrip from './PageStrip'
@@ -38,6 +41,7 @@ interface Props {
 export default function Workspace({ session, known, onClose, onDelete }: Props) {
   const version = useSyncExternalStore(session.subscribe, session.getVersion)
   const { doc, progress, notice } = session
+  const theme = useTheme()
   const [selected, setSelected] = useState(1)
   const [whole, setWhole] = useState(false)
   const [sheet, setSheet] = useState<'settings' | 'export' | 'reread' | 'delete' | null>(null)
@@ -144,6 +148,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
       <header className="book-top">
         <Press look="round" aria-label={t('Volver al inicio', 'Back to home')} onClick={onClose}><Icon name="back" /></Press>
         <h1>{name}</h1>
+        <ThemeButton className="only-roomy" />
         <Press look="round" aria-label={t('Ajustes de lectura', 'Reading settings')} onClick={() => setSheet('settings')}><Icon name="tune" /></Press>
       </header>
 
@@ -211,6 +216,8 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
         )}
       </main>
 
+      <BackToTop raised />
+
       <div className="dock">
         <AnimatePresence>
           {toast && (
@@ -269,6 +276,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
         <Switch checked={dropRunning} label={t('Quitar encabezados y folios', 'Remove headers and page numbers')} hint={t('No hace falta volver a leer', 'No need to read again')} onChange={setDropRunning} />
         <Switch checked={redo} disabled={busy} label={t('Repetir páginas ya leídas', 'Repeat pages already read')} hint={t('Se pierden tus correcciones en ellas', 'Your corrections on them are lost')} onChange={setRedo} />
         <Switch checked={forceOcr} disabled={busy} label={t('Leer siempre la imagen', 'Always read the image')} hint={t('Aunque la página traiga texto', 'Even if the page has text')} onChange={setForceOcr} />
+        <Switch checked={theme === 'dark'} label={t('Modo oscuro', 'Dark mode')} hint={t('Más cómodo con poca luz', 'Easier on the eyes in low light')} onChange={(dark) => setTheme(dark ? 'dark' : 'light')} />
         <div className="app-lang"><span>{t('Idioma de la app', 'App language')}</span><LangSwitch /></div>
         <button className="link delete-book" onClick={() => setSheet('delete')}><Icon name="trash" size={20} /> {t('Borrar este libro', 'Delete this book')}</button>
         <div className="sheet-actions">
