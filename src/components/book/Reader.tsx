@@ -1,15 +1,17 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { explainCleaning, HEADING_PREFIX } from '../../lib/clean'
+import { explainCleaning } from '../../lib/clean'
 import { EASE_EDITORIAL, SPRING_TACTILE } from '../../lib/motion'
 import { renderPreview } from '../../lib/pdf'
 import { wholeWords, type Review } from '../../lib/review'
 import type { BookSession, PageState } from '../../lib/session'
-import type { Box } from '../../lib/types'
+import type { Pdf } from '../../lib/pdf'
+import type { Box, Picture } from '../../lib/types'
 import Face from '../ui/Face'
 import Icon from '../ui/Icon'
 import Press from '../ui/Press'
 import { t } from '../../lib/i18n'
+import PageText from './PageText'
 import ReviewCard, { Marks, type Preview } from './ReviewCard'
 
 interface Props {
@@ -20,9 +22,11 @@ interface Props {
   text: string | undefined
   /** Motivos para revisarla, si los hay. */
   review: Review | null
+  /** Fotos e ilustraciones de la página. */
+  pictures?: Picture[]
   onSelect(page: number): void
-  /** Da la página por buena; `move` pasa a la siguiente con dudas. */
-  onApprove(move: boolean): void
+  /** Da la página por buena y pasa a la siguiente con dudas. */
+  onApprove(): void
   onReread(): void
 }
 
@@ -38,9 +42,11 @@ const slide = {
 /** En pantallas táctiles se pasa página deslizando; con ratón eso impediría seleccionar texto. */
 const touchScreen = matchMedia('(pointer: coarse)').matches
 
-export default function Reader({ session, page, state, text, review, onSelect, onApprove, onReread }: Props) {
+export default function Reader({ session, page, state, text, review, pictures, onSelect, onApprove, onReread }: Props) {
   const [view, setView] = useState<View>('clean')
   const [editing, setEditing] = useState(false)
+  // La página tenía dudas al empezar a corregirla; al arreglarlas, desaparecen solas.
+  const [flagged, setFlagged] = useState(false)
   // Sentido del paso de página, para que entre por el lado correcto.
   const [track, setTrack] = useState({ page, way: 1 })
   if (track.page !== page) {
@@ -62,8 +68,9 @@ export default function Reader({ session, page, state, text, review, onSelect, o
   function toggleEditor() {
     setView('clean')
     setEditing(!editing)
-    // Quien corrige una página ya la ha comparado con la foto.
-    if (editing && review && record?.edited != null) onApprove(false)
+    if (!editing) setFlagged(!!review)
+    // «Listo» da la página por buena aunque no se haya cambiado nada.
+    else if (flagged) onApprove()
   }
 
   const go = (step: number) => {
@@ -98,7 +105,7 @@ export default function Reader({ session, page, state, text, review, onSelect, o
       </div>
 
       {ready && review && view !== 'raw' && (
-        <ReviewCard key={page} review={review} preview={preview} editing={editing} onApprove={() => onApprove(true)} onEdit={toggleEditor} />
+        <ReviewCard key={page} review={review} preview={preview} editing={editing} onApprove={onApprove} onEdit={toggleEditor} />
       )}
 
       <div className={`reader-body show-${view}`}>
@@ -141,9 +148,11 @@ export default function Reader({ session, page, state, text, review, onSelect, o
                   page={page}
                   doubts={review?.words.map((word) => word.text)}
                   onChange={(value) => session.edit(page, value)}
+                  // Quien corrige y pasa de página sin tocar «Listo» también la ha revisado.
+                  onLeave={() => session.pages.get(page)?.edited != null && session.approve(page)}
                 />
               ) : (
-                <Clean text={text} joined={cleaning?.joined} doubts={review?.words.map((word) => word.text)} />
+                <Clean text={text} pdf={session.pdf} pictures={pictures} joined={cleaning?.joined} doubts={review?.words.map((word) => word.text)} />
               )}
             </m.div>
           </AnimatePresence>
@@ -156,7 +165,7 @@ export default function Reader({ session, page, state, text, review, onSelect, o
             <Icon name={editing ? 'check' : 'pencil'} size={20} /> {editing ? t('Listo', 'Done') : t('Corregir', 'Edit')}
           </Press>
           {record?.edited != null && (
-            <Press look="soft" onClick={() => session.edit(page, null)}><Icon name="undo" size={20} /> {t('Deshacer', 'Undo')}</Press>
+            <Press look="soft" onClick={() => { setEditing(false); session.edit(page, null) }}><Icon name="undo" size={20} /> {t('Deshacer', 'Undo')}</Press>
           )}
           <Press look="soft" disabled={!!session.progress || session.elsewhere} onClick={onReread}><Icon name="scan" size={20} /> {t('Releer', 'Read again')}</Press>
         </div>
@@ -165,7 +174,7 @@ export default function Reader({ session, page, state, text, review, onSelect, o
   )
 }
 
-function Clean({ text, joined, doubts }: { text: string; joined?: Set<string>; doubts?: string[] }) {
+function Clean({ text, pdf, pictures, joined, doubts }: { text: string; pdf: Pdf; pictures?: Picture[]; joined?: Set<string>; doubts?: string[] }) {
   // Las palabras recompuestas brillan un momento al aparecer; las dudosas quedan marcadas.
   const glow = (part: string) =>
     joined?.size ? part.split(/(\p{L}+)/u).map((word, k) => (joined.has(word) ? <mark key={k}>{word}</mark> : word)) : part
@@ -173,18 +182,8 @@ function Clean({ text, joined, doubts }: { text: string; joined?: Set<string>; d
     doubts?.length
       ? paragraph.split(wholeWords(doubts)).map((part, k) => (k % 2 ? <mark key={k} className="doubt">{part}</mark> : <Fragment key={k}>{glow(part)}</Fragment>))
       : glow(paragraph)
-  if (!text) return <p className="empty">{t('Esta página no tiene texto.', 'This page has no text.')}</p>
-  return (
-    <div className="prose">
-      {text.split('\n\n').map((paragraph, i) =>
-        paragraph.startsWith(HEADING_PREFIX) ? (
-          <h3 key={i}>{show(paragraph.slice(HEADING_PREFIX.length))}</h3>
-        ) : (
-          <p key={i}>{show(paragraph)}</p>
-        ),
-      )}
-    </div>
-  )
+  if (!text && !pictures?.length) return <p className="empty">{t('Esta página no tiene texto.', 'This page has no text.')}</p>
+  return <div className="prose"><PageText text={text} pdf={pdf} pictures={pictures} show={show} /></div>
 }
 
 /**
@@ -205,10 +204,15 @@ function hiddenInset(area: HTMLTextAreaElement) {
   return wrapped ? 3 : 0
 }
 
-function Editor({ text, page, doubts, onChange }: { text: string; page: number; doubts?: string[]; onChange(text: string): void }) {
+function Editor({ text, page, doubts, onChange, onLeave }: { text: string; page: number; doubts?: string[]; onChange(text: string): void; onLeave(): void }) {
   const [inset, setInset] = useState(0)
   const area = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => setInset(hiddenInset(area.current!)), [])
+  const changed = useRef(false)
+  const leave = useRef(onLeave)
+  useEffect(() => () => {
+    if (changed.current) leave.current()
+  }, [])
   // Se guarda aquí para que el cursor no salte mientras el texto va y vuelve del worker.
   const [value, setValue] = useState(text)
   useLayoutEffect(() => {
@@ -229,6 +233,7 @@ function Editor({ text, page, doubts, onChange }: { text: string; page: number; 
         value={value}
         spellCheck={false}
         onChange={(e) => {
+          changed.current = true
           setValue(e.target.value)
           onChange(e.target.value)
         }}

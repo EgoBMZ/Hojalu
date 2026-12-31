@@ -81,7 +81,7 @@ export class PageFilter {
         else resolve(data.value)
       }
       this.#worker.onerror = (event) => reject(new Error(event.message || t('Falló el preprocesado', 'Image processing failed')))
-      this.#worker.postMessage({ ...request, id }, request.kind === 'load' ? [request.bitmap] : [])
+      this.#worker.postMessage({ ...request, id }, 'bitmap' in request ? [request.bitmap] : [])
     })
   }
 
@@ -204,6 +204,8 @@ export class OcrLane {
       doubts,
     }
   }
+
+  pictures = (bitmap: ImageBitmap) => this.#filter.ask<Box[]>({ kind: 'pictures', bitmap })
 
   dispose() {
     this.#filter.dispose()

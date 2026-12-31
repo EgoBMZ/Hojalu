@@ -4,7 +4,7 @@ import type { BookSession } from './session'
 
 type Cleaned = Omit<CleanResult, 'id'>
 
-const EMPTY: Cleaned = { pages: new Map(), book: '', words: new Map() }
+const EMPTY: Cleaned = { pages: new Map(), book: '', words: new Map(), pictures: new Map() }
 
 /**
  * Texto limpio del libro. Limpiar compara todas las páginas entre sí, así que se hace
@@ -28,10 +28,11 @@ export function useCleanBook(session: BookSession, dropRunning: boolean) {
       }
       busy = true
       again = false
-      const message: CleanRequest = { id: ++id, raw: new Map(), edited: new Map(), doubts: new Map(), dropRunning: drop }
+      const message: CleanRequest = { id: ++id, raw: new Map(), edited: new Map(), doubts: new Map(), boxes: new Map(), dropRunning: drop }
       for (const [page, record] of session.pages) {
         message.raw.set(page, record.lines)
         if (record.edited !== null) message.edited.set(page, record.edited)
+        if (record.pictures?.length) message.boxes.set(page, record.pictures)
         if (record.doubts?.length && !record.reviewed) message.doubts.set(page, record.doubts)
       }
       worker.postMessage(message)

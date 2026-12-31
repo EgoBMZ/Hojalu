@@ -37,8 +37,9 @@ export interface Review {
 }
 
 /** Motivos para revisar una página, o null si no hay ninguno o ya se dio por buena. */
-export function reviewOf(record: PageRecord | undefined, words: Doubt[] = []): Review | null {
-  const gaps = record?.gaps ?? []
+export function reviewOf(record: PageRecord | undefined, words: Doubt[] = [], pictures: Box[] = []): Review | null {
+  const inside = (gap: Box, box: Box) => gap.x0 < box.x1 && gap.x1 > box.x0 && gap.y0 < box.y1 && gap.y1 > box.y0
+  const gaps = (record?.gaps ?? []).filter((gap) => !pictures.some((box) => inside(gap, box)))
   if (!record || record.reviewed || (!gaps.length && !words.length)) return null
   // Una foto o una mancha se lee como un puñado de sílabas sueltas.
   const short = words.filter((word) => word.text.length <= 3).length

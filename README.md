@@ -15,7 +15,8 @@ Convierte libros en PDF, normales o escaneados, en texto limpio que puedes leer,
 - **Limpia el resultado.** Une las palabras cortadas a final de línea, rehace los párrafos y quita encabezados, números de página y marcas de agua del escáner.
 - **Señala sus dudas.** Marca las páginas en las que puede faltar texto o hay palabras poco claras, explica el motivo y enseña ese trozo de la foto para que lo confirmes o lo corrijas.
 - **Guarda tus libros.** Aparecen al principio de la portada, en «Tus libros», para continuar o borrarlos. Si recargas la página sin querer, vuelves al mismo libro.
-- **Exporta** a Word, texto o Markdown.
+- **Conserva las fotos.** Recorta las fotos e ilustraciones de cada página, sin ampliarlas, y las coloca en su sitio. Puedes guardarlas sueltas.
+- **Exporta** a Word o Markdown, con fotos, o a texto.
 - **Funciona sin conexión.** Se instala como una app y, tras una descarga de unos 12 MB, lee sin internet.
 
 No hay cuentas ni servidor: el libro, el texto y tus correcciones se guardan solo en tu navegador.
@@ -24,7 +25,7 @@ No hay cuentas ni servidor: el libro, el texto y tus correcciones se guardan sol
 
 - **Precisión:** en tres páginas fotografiadas de un libro en inglés, comparadas con una transcripción a mano, falló en 5 de 720 palabras. Depende mucho de la calidad de la foto.
 - **Velocidad:** un libro de 276 páginas tardó unos 5 minutos en un portátil. Un móvil tarda más.
-- **Límites:** solo abre archivos PDF, no imágenes sueltas ni PDF con contraseña, y solo exporta texto, sin imágenes. No está pensado para escritura a mano, tablas ni páginas a varias columnas.
+- **Límites:** solo abre archivos PDF, no imágenes sueltas ni PDF con contraseña. Una foto con los bordes blancos y sin marco puede salir algo recortada. No está pensado para escritura a mano, tablas ni páginas a varias columnas.
 
 ## Ejecutarlo en tu equipo
 
@@ -101,7 +102,8 @@ Está hecho con React, TypeScript y Vite. [PDF.js](https://mozilla.github.io/pdf
 4. **OCR** (`ocr.ts`, `coverage.ts`): lee varias páginas a la vez, entre 1 y 4 según el dispositivo. Busca los trozos sin reconocer y los relee; si aún falta texto, prueba otros ajustes y combina las mejores líneas.
 5. **Limpieza** (`clean.ts`): actúa sobre las líneas originales guardadas, así que cambiar las reglas no obliga a repetir el OCR.
 6. **Dudas** (`findGaps` en `coverage.ts`, `review.ts`): busca en la foto letras que no estén en el texto y contrasta las palabras leídas con poca confianza con el resto del libro. Si una palabra sale más veces, se da por buena.
-7. **Progreso** (`session.ts`, `db.ts`): cada página se guarda en IndexedDB al terminar, junto con una copia del PDF.
+7. **Fotos** (`pictures.ts`): busca manchas grandes en las dos direcciones que no sean sombras del borde. Se guarda solo su posición y se recortan del PDF al mostrarlas o exportarlas.
+8. **Progreso** (`session.ts`, `db.ts`): cada página se guarda en IndexedDB al terminar, junto con una copia del PDF.
 
 ### Estructura
 

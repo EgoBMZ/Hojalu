@@ -1,10 +1,12 @@
 import { findGaps, uncoveredInk, unreadSegments, type ReadLine } from './coverage'
 import { boxInPhoto, dewarp, type RowInPhoto } from './dewarp'
+import { findPictures, PICTURE_SIDE } from './pictures'
 import { flattenIllumination } from './preprocess'
 import type { Box } from './types'
 
 export type FilterRequest =
   | { kind: 'load'; bitmap: ImageBitmap; straighten: boolean }
+  | { kind: 'pictures'; bitmap: ImageBitmap }
   | { kind: 'image'; longSide: number }
   | { kind: 'uncovered'; boxes: Box[] }
   | { kind: 'segments'; boxes: Box[]; clipped: boolean }
@@ -39,6 +41,17 @@ async function handle(request: FilterRequest) {
     flattenIllumination(current.data, width, height)
     curve = request.straighten ? dewarp(current.data, width, height) : (_, y) => y
     return null
+  }
+  if (request.kind === 'pictures') {
+    const { bitmap } = request
+    const scale = Math.min(1, PICTURE_SIDE / Math.max(bitmap.width, bitmap.height))
+    const width = Math.round(bitmap.width * scale)
+    const height = Math.round(bitmap.height * scale)
+    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(bitmap, 0, 0, width, height)
+    bitmap.close()
+    return findPictures(context.getImageData(0, 0, width, height).data, width, height)
   }
   if (!current) throw new Error('No hay ninguna página cargada')
   const { width, height } = current

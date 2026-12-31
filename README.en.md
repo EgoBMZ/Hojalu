@@ -15,7 +15,8 @@ Turns PDF books, digital or scanned, into clean text you can read, edit and expo
 - **Cleans the result.** It joins words split across lines, rebuilds paragraphs and removes headers, page numbers and scanner watermarks.
 - **Flags its doubts.** It marks pages where text may be missing or some words were unclear, explains why and shows that part of the photo so you can confirm or correct it.
 - **Keeps your books.** They appear at the top of the home page, under “Your books”, so you can continue or delete them. If you reload by accident, you return to the same book.
-- **Exports** to Word, text or Markdown.
+- **Keeps the pictures.** It extracts the photos and illustrations on each page, without enlarging them, and puts them in place. You can also save them one by one.
+- **Exports** to Word or Markdown, with pictures, or to plain text.
 - **Works offline.** It installs like an app and, after a download of about 12 MB, reads without internet.
 
 There are no accounts and no server: the book, the text and your corrections are stored only in your browser.
@@ -24,7 +25,7 @@ There are no accounts and no server: the book, the text and your corrections are
 
 - **Accuracy:** on three photographed pages of an English book, compared with a transcription made by hand, it got 5 of 720 words wrong. This depends heavily on the quality of the photo.
 - **Speed:** a scanned 276-page book took about 5 minutes on a laptop. A phone takes longer.
-- **Limits:** it only opens PDF files, not single images or password-protected PDFs, and it only exports text, without images. It is not designed for handwriting, tables or multi-column pages.
+- **Limits:** it only opens PDF files, not single images or password-protected PDFs. A picture with white edges and no frame may come out slightly cropped. It is not designed for handwriting, tables or multi-column pages.
 
 ## Run it locally
 

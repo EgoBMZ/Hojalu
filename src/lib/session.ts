@@ -2,9 +2,10 @@ import { getPage, getPages, saveDoc, savePage } from './db'
 import { hasUsableText } from './clean'
 import { laneCount, MISSING_LIMIT, OcrLane, PageFilter } from './ocr'
 import { canReadOffline } from './offline'
+import { PICTURE_SIDE } from './pictures'
 import { closePdf, inspectScan, openPdf, readNativeLines, renderForOcr, type Pdf } from './pdf'
 import { beingRead, listen, reserve, tell, type News } from './tabs'
-import type { DocRecord, Language, Line, PageRecord } from './types'
+import type { Box, DocRecord, Language, Line, PageRecord } from './types'
 import { t } from './i18n'
 
 export type PageState = 'pending' | 'queued' | 'working' | 'native' | 'ocr' | 'error'
@@ -74,6 +75,7 @@ export class BookSession {
   #listeners = new Set<() => void>()
   #version = 0
   #starting = false
+  #looking = false
   #closed = false
   #stopListening = () => {}
   #watch: ReturnType<typeof setInterval> | undefined
@@ -146,6 +148,7 @@ export class BookSession {
   refreshOutdated() {
     if ([...this.pages.keys()].some((page) => this.needsWork(page)))
       void this.run({ from: 1, to: this.doc.numPages, redo: false, forceOcr: false, outdatedOnly: true })
+    else void this.#lookForPictures()
   }
 
   /** Sin leer, o leída por una versión anterior y sin correcciones manuales. */
@@ -164,6 +167,41 @@ export class BookSession {
     const record = this.pages.get(page)
     // Al deshacer vuelve el texto leído, y con él sus dudas.
     if (record) void this.#store({ ...record, edited: text, reviewed: text !== null && record.reviewed })
+  }
+
+  /**
+   * Busca las fotos de las páginas leídas por versiones que aún no lo hacían. No repite
+   * la lectura, así que conserva las correcciones y lo ya revisado.
+   */
+  async #lookForPictures() {
+    if (this.#looking) return
+    this.#looking = true
+    const filter = new PageFilter()
+    try {
+      for (const page of [...this.pages.keys()].sort((a, b) => a - b)) {
+        if (this.#closed || this.progress || this.elsewhere) break
+        if (this.pages.get(page)!.pictures) continue
+        const pictures = await this.#pictures(filter, page)
+        const record = this.pages.get(page)!
+        if (this.#closed || record.pictures) continue
+        if (pictures.length) await this.#store({ ...record, pictures })
+        else {
+          this.pages.set(page, { ...record, pictures })
+          await savePage({ ...record, pictures }).catch(() => {})
+        }
+      }
+    } finally {
+      filter.dispose()
+      this.#looking = false
+    }
+  }
+
+  async #pictures(filter: PageFilter, page: number) {
+    try {
+      return await filter.ask<Box[]>({ kind: 'pictures', bitmap: await renderForOcr(this.pdf, page, PICTURE_SIDE) })
+    } catch {
+      return []
+    }
   }
 
   /** El usuario comparó la página con la foto y la da por buena. */
@@ -255,8 +293,9 @@ export class BookSession {
             ? await Promise.race([this.#nativeMissing(filter, page, lines), cancelled])
             : 1
           if (missing <= MISSING_LIMIT) {
+            const pictures = await Promise.race([this.#pictures(filter, page), cancelled])
             progress.done++
-            await this.#store({ docId: this.doc.id, page, source: 'native', lines, confidence: null, reader: READER_VERSION, edited: null })
+            await this.#store({ docId: this.doc.id, page, source: 'native', lines, confidence: null, reader: READER_VERSION, pictures, edited: null })
             if (!active) throw new Cancelled()
             continue
           }
@@ -290,9 +329,10 @@ export class BookSession {
           try {
             const bitmap = await Promise.race([renderForOcr(this.pdf, page), cancelled])
             const result = await Promise.race([lane.recognize(bitmap), cancelled])
+            const pictures = await Promise.race([lane.pictures(await renderForOcr(this.pdf, page, PICTURE_SIDE)), cancelled])
             failuresInARow = 0
             pageDone()
-            await this.#store({ docId: this.doc.id, page, source: 'ocr', reader: READER_VERSION, edited: null, ...result })
+            await this.#store({ docId: this.doc.id, page, source: 'ocr', reader: READER_VERSION, edited: null, pictures, ...result })
           } catch (error) {
             if (error instanceof Cancelled) throw error
             console.error(`Página ${page}:`, error)
@@ -324,6 +364,7 @@ export class BookSession {
       this.progress = null
       this.#cancel = null
       this.#emit()
+      if (!this.#closed) void this.#lookForPictures()
     }
   }
 }

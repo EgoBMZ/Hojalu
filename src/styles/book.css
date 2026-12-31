@@ -107,6 +107,12 @@ main.book-main > .reader { padding-inline: 14px; }
 .prose p + p, .prose h3 + p { margin-top: 0.9em; }
 .prose h3 { margin-top: 1.4em; font: 500 28px/1.1 'Outfit Variable', sans-serif; letter-spacing: -0.03em; }
 .prose h3:first-child { margin-top: 0; }
+/* La foto nunca se amplía por encima de su tamaño real. */
+.book-picture { display: grid; justify-items: start; gap: 4px; margin: 1.2em 0; }
+.book-picture:first-child { margin-top: 0; }
+.book-picture img { display: block; max-width: 100%; max-height: 80svh; border-radius: 6px; }
+.book-picture .link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font: 500 16px/1 'Outfit Variable', sans-serif; }
+.picture-wait { width: 60%; aspect-ratio: 3 / 4; border-radius: 6px; background: var(--soft); }
 .prose mark { border-radius: 4px; animation: glow 1.2s 0.35s ease-out both; }
 .prose mark.doubt { background: #ffe60073; animation: none; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 @keyframes glow { from { background-color: var(--marker); } to { background-color: #ffe60000; } }

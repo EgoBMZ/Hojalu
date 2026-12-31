@@ -12,6 +12,7 @@ import LangSwitch from '../ui/LangSwitch'
 import Odometer from '../ui/Odometer'
 import Press from '../ui/Press'
 import ExportSheet from './ExportSheet'
+import PageText from './PageText'
 import PageStrip from './PageStrip'
 import Reader from './Reader'
 import { LanguagePicker, Switch } from './Setup'
@@ -54,7 +55,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
     [session, doc.numPages, version],
   )
   const review = useMemo(
-    () => [...session.pages.values()].filter((record) => reviewOf(record, cleaned.words.get(record.page))).map((record) => record.page).sort((a, b) => a - b),
+    () => [...session.pages.values()].filter((record) => reviewOf(record, cleaned.words.get(record.page), cleaned.pictures.get(record.page))).map((record) => record.page).sort((a, b) => a - b),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- igual que arriba
     [session, version, cleaned],
   )
@@ -97,7 +98,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
 
   const nextReview = review.find((page) => page > selected) ?? review[0]
 
-  function approve(move: boolean) {
+  function approve() {
     const left = review.filter((page) => page !== selected)
     session.approve(selected)
     setToast(
@@ -105,7 +106,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
         : left.length === 1 ? t('Anotado. Queda 1 página con dudas', 'Noted. 1 page left to check')
         : t(`Anotado. Quedan ${left.length} páginas con dudas`, `Noted. ${left.length} pages left to check`),
     )
-    if (move && left.length) select(left.find((page) => page > selected) ?? left[0])
+    if (left.length) select(left.find((page) => page > selected) ?? left[0])
   }
 
   function readRest() {
@@ -193,7 +194,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
 
         {whole ? (
           <article className="whole prose">
-            {cleaned.book.split('\n\n').map((p, i) => (p.startsWith('## ') ? <h3 key={i}>{p.slice(3)}</h3> : <p key={i}>{p}</p>))}
+            <PageText text={cleaned.book} pdf={session.pdf} marked={[...cleaned.pictures.values()].flat()} />
           </article>
         ) : (
           <Reader
@@ -201,7 +202,8 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
             page={selected}
             state={states[selected - 1]}
             text={session.pages.get(selected)?.edited ?? cleaned.pages.get(selected)}
-            review={reviewOf(session.pages.get(selected), cleaned.words.get(selected))}
+            review={reviewOf(session.pages.get(selected), cleaned.words.get(selected), cleaned.pictures.get(selected))}
+            pictures={cleaned.pictures.get(selected)}
             onSelect={select}
             onApprove={approve}
             onReread={() => (session.pages.get(selected)?.edited == null ? reread() : setSheet('reread'))}
@@ -237,7 +239,7 @@ export default function Workspace({ session, known, onClose, onDelete }: Props) 
         </div>
       </div>
 
-      <ExportSheet open={sheet === 'export'} book={cleaned.book} name={name} pending={doc.numPages - ready} scanned={ready > copied} doubtful={review.length} onClose={() => setSheet(null)} onDone={setToast} />
+      <ExportSheet open={sheet === 'export'} book={cleaned.book} name={name} pdf={session.pdf} pictures={cleaned.pictures} pending={doc.numPages - ready} scanned={ready > copied} doubtful={review.length} onClose={() => setSheet(null)} onDone={setToast} />
 
       <BottomSheet open={sheet === 'reread'} title={t('¿Volver a leer la página?', 'Read the page again?')} onClose={() => setSheet(null)}>
         <p>{t(`Se perderán las correcciones que hiciste en la página ${selected}.`, `The corrections you made on page ${selected} will be lost.`)}</p>

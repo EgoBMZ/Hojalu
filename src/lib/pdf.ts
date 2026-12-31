@@ -2,7 +2,7 @@
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import type { Line } from './types'
+import type { Box, Line } from './types'
 import { vendorUrl } from './vendor'
 import { t } from './i18n'
 
@@ -158,4 +158,23 @@ export async function renderPreview(pdf: Pdf, pageNumber: number) {
   release(canvas)
   if (!blob) throw new Error(t('No se pudo dibujar la página', 'The page could not be drawn'))
   return blob
+}
+
+/** Recorta una foto de la página con la resolución que trae el libro, sin ampliarla. */
+export async function renderPicture(pdf: Pdf, pageNumber: number, box: Box) {
+  const { scan, longSide } = await inspectScan(pdf, pageNumber)
+  const canvas = await render(pdf, pageNumber, scan && longSide > 300 ? Math.min(OCR_LONG_SIDE, Math.round(longSide)) : 2000)
+  const x = Math.floor(box.x0 * canvas.width)
+  const y = Math.floor(box.y0 * canvas.height)
+  const width = Math.ceil(box.x1 * canvas.width) - x
+  const height = Math.ceil(box.y1 * canvas.height) - y
+  const cut = document.createElement('canvas')
+  cut.width = width
+  cut.height = height
+  cut.getContext('2d')!.drawImage(canvas, x, y, width, height, 0, 0, width, height)
+  release(canvas)
+  const blob = await new Promise<Blob | null>((resolve) => cut.toBlob(resolve, 'image/jpeg', 0.93))
+  release(cut)
+  if (!blob) throw new Error(t('No se pudo recortar la foto', 'The picture could not be extracted'))
+  return { blob, width, height }
 }

@@ -43,7 +43,21 @@ export async function listDocs(): Promise<(DocRecord & { donePages: number })[]>
 }
 
 export async function getDoc(id: string): Promise<DocRecord | undefined> {
-  return done((await open()).transaction('docs').objectStore('docs').get(id))
+  let doc: DocRecord | undefined
+  // Safari puede dar un archivo que aún no se deja leer si la página se recargó mientras
+  // se guardaba: se trae entero a la memoria y, si falla, se vuelve a pedir.
+  for (const wait of [0, 100, 300, 800, 1500]) {
+    await new Promise((resolve) => setTimeout(resolve, wait))
+    doc = await done<DocRecord | undefined>((await open()).transaction('docs').objectStore('docs').get(id))
+    if (!doc?.file) return doc
+    try {
+      return { ...doc, file: new Blob([await doc.file.arrayBuffer()], { type: doc.file.type }) }
+    } catch {
+      // Se intenta otra vez.
+    }
+  }
+  // El texto sí está: basta con volver a elegir el PDF.
+  return doc && { ...doc, file: undefined }
 }
 
 export async function getPages(docId: string): Promise<PageRecord[]> {

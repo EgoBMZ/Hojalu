@@ -1,4 +1,4 @@
-import type { Line } from './types'
+import type { Box, Line, Picture } from './types'
 
 const LETTER = /\p{L}/u
 const LOWER_START = /^["'“‘«(]?\p{Ll}/u
@@ -308,13 +308,21 @@ export function restoreDropCap(paragraph: string, vocabulary: Vocabulary) {
 
 // ------------------------------------------------------- libro completo
 
-export function cleanBook(raw: Map<number, Line[]>, removeRunning = true) {
+export function cleanBook(raw: Map<number, Line[]>, removeRunning = true, boxes = new Map<number, Box[]>()) {
   const pages = new Map([...raw].map(([page, lines]) => [page, stripWatermarks(lines)]))
   const running = removeRunning ? findRunningLines(pages) : new Map<number, Set<number>>()
   const vocabulary = buildVocabulary(pages.values())
   const result = new Map<number, string>()
-  for (const [page, lines] of pages) {
-    const text = fixConfusions(reconstruct(lines.filter((_, i) => !running.get(page)?.has(i)), vocabulary))
+  const found = new Map<number, Picture[]>()
+  for (const [page, all] of pages) {
+    const { lines, pictures } = splitPictures(all.filter((_, i) => !running.get(page)?.has(i)), boxes.get(page) ?? [], vocabulary)
+    const text = fixConfusions(reconstruct(lines, vocabulary))
+    if (pictures.length)
+      found.set(page, pictures.map((box, i) => {
+        const middle = (box.y0 + box.y1) / 2
+        const above = reconstruct(lines.filter((line) => (line.y0 + line.y1) / 2 < middle), vocabulary)
+        return { ...box, page, name: `foto-${page}-${i + 1}.jpg`, before: above ? above.split('\n\n').length : 0 }
+      }))
     const paragraphs = text.split('\n\n')
     result.set(
       page,
@@ -323,16 +331,46 @@ export function cleanBook(raw: Map<number, Line[]>, removeRunning = true) {
         .join('\n\n'),
     )
   }
-  return { pages: result, vocabulary }
+  return { pages: result, vocabulary, pictures: found }
 }
 
+const inPicture = (line: Line, picture: Box) => {
+  const x = (line.x0 + line.x1) / 2
+  const y = (line.y0 + line.y1) / 2
+  return x > picture.x0 && x < picture.x1 && y > picture.y0 && y < picture.y1
+}
+
+/**
+ * Separa las fotos del texto: quita las sílabas sueltas que el OCR cree ver en ellas,
+ * pero conserva un título impreso encima. Un recuadro con varias líneas de texto no es una foto.
+ */
+export function splitPictures(lines: Line[], boxes: Box[], vocabulary: Vocabulary) {
+  const readable = (line: Line) => (line.text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).some((word) => (vocabulary.get(word) ?? 0) > 1)
+  const pictures = boxes.filter((box) => lines.filter((line) => inPicture(line, box) && readable(line) && line.text.length > 25).length < 3)
+  return { pictures, lines: lines.filter((line) => readable(line) || !pictures.some((box) => inPicture(line, box))) }
+}
+
+/** Marca del lugar de una foto dentro del texto del libro: `![6](foto-6-1.jpg)`. */
+export const PICTURE = /^!\[(\d+)\]\((foto-\d+-\d+\.jpg)\)$/m
+const pictureToken = ({ page, name }: Picture) => `![${page}](${name})`
+
 /** Encadena las páginas y une el párrafo o la palabra que quedó partida entre dos. */
-export function joinPages(pages: { page: number; text: string }[], vocabulary?: Vocabulary) {
+export function joinPages(pages: { page: number; text: string; pictures?: Picture[] }[], vocabulary?: Vocabulary) {
   let out = ''
   let previous = -1
-  for (const { page, text } of pages) {
-    const next = text.trim()
-    if (!next) continue
+  // Fotos a la espera: van detrás del párrafo que sigue en la página siguiente.
+  let waiting: string[] = []
+  for (const { page, text, pictures = [] } of pages) {
+    const paragraphs = text.trim() ? text.trim().split('\n\n') : []
+    const at = (i: number) => pictures.filter((p) => Math.min(p.before, paragraphs.length) === i).map(pictureToken)
+    const leading = at(0)
+    if (!paragraphs.length) {
+      waiting.push(...leading)
+      if (leading.length && previous === page - 1) previous = page
+      continue
+    }
+    const next = paragraphs[0]
+    const rest = paragraphs.slice(1).flatMap((paragraph, i) => [...at(i + 1), paragraph])
     const tail = out.slice(out.lastIndexOf('\n') + 1)
     const consecutive = page === previous + 1
     const continues =
@@ -341,15 +379,17 @@ export function joinPages(pages: { page: number; text: string }[], vocabulary?: 
       !tail.startsWith('#') &&
       !next.startsWith('#') &&
       (LOWER_START.test(next) || !SENTENCE_END.test(tail))
-    if (!out) out = next
-    else if (continues) out = out.slice(0, out.length - tail.length) + joinLines(tail, next, vocabulary)
-    else out += `\n\n${next}`
+    if (continues && out) out = [out.slice(0, out.length - tail.length) + joinLines(tail, next, vocabulary), ...waiting, ...leading, ...rest].join('\n\n')
+    else out = [...(out ? [out] : []), ...waiting, ...leading, next, ...rest].join('\n\n')
+    waiting = at(paragraphs.length)
     previous = page
   }
-  return out
+  return [...(out ? [out] : []), ...waiting].join('\n\n')
 }
 
-export const toPlainText = (markdown: string) => markdown.replace(/^#{1,6} /gm, '')
+/** `pictureNote` es lo que se escribe donde iba cada foto. */
+export const toPlainText = (markdown: string, pictureNote = (page: string) => `[${page}]`) =>
+  markdown.replace(/^#{1,6} /gm, '').replace(new RegExp(PICTURE, 'gm'), (_, page: string) => pictureNote(page))
 
 export interface RawLine {
   text: string
