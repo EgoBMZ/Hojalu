@@ -51,7 +51,7 @@ export default function Hero({ onPick, opening, problem, dragging }: Props) {
           </m.span>
         </h1>
         <m.p className="lead" variants={lineUp}>
-          {t('Elige un PDF, normal o escaneado. Léelo, corrígelo y compártelo desde tu móvil: el archivo nunca sale de él.', 'Choose a PDF, digital or scanned. Read it, fix it and share it from your phone: the file never leaves it.')}
+          {t('¿Tu PDF son fotos de las páginas y no puedes copiar nada? Hojalu las lee y te da el texto para corregirlo o pasarlo a Word.', 'Is your PDF just photos of the pages, with nothing you can copy? Hojalu reads them and gives you text to edit or export to Word.')}
         </m.p>
         <m.div className="cta" variants={lineUp}>
           <Press look="marker" className="big" disabled={!!opening} onClick={onPick}>

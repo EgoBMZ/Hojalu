@@ -2,7 +2,9 @@
 
 [Español](README.md)
 
-Turns PDF books, digital or scanned, into clean text you can read, edit and export. It runs in your phone or computer browser, and the PDF never leaves your device.
+Do you have a PDF book made of photos, like the ones CamScanner creates? You can read it, but you cannot copy a single sentence, because every page is an image. Hojalu reads those photos and gives you the text to copy, edit or export to Word.
+
+It runs in your phone or computer browser, and the PDF never leaves your device. If the PDF already has text, it works too: it copies the text and cleans it up.
 
 **[Open Hojalu](https://egobmz.github.io/Hojalu/)**
 

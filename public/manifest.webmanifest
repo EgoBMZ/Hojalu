@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Hojalu",
   "short_name": "Hojalu",
-  "description": "Saca el texto limpio de tus libros en PDF, normales o escaneados, sin conexión y sin que el archivo salga de tu equipo.",
+  "description": "¿Tu libro en PDF son fotos de las páginas? Hojalu las lee y te da el texto para copiarlo, corregirlo o pasarlo a Word, sin que el archivo salga de tu equipo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

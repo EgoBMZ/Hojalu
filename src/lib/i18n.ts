@@ -24,12 +24,12 @@ export const t = <T>(es: T, en: T): T => (lang === 'es' ? es : en)
 /** Pone el idioma también fuera de React: pestaña, lectores de pantalla y app instalada. */
 export function describePage() {
   document.documentElement.lang = lang
-  document.title = t('Hojalu: convierte tus libros de PDF a texto', 'Hojalu: turn your PDF books into text')
+  document.title = t('Hojalu: saca el texto de tus libros en PDF, aunque sean fotos', 'Hojalu: get the text from your PDF books, even if they are photos')
   document.querySelector('meta[name="description"]')?.setAttribute(
     'content',
     t(
-      'Saca el texto limpio de tus libros en PDF, normales o escaneados, desde el móvil y sin que el archivo salga de tu equipo.',
-      'Get clean text from your PDF books, digital or scanned, on your phone. The file never leaves your device.',
+      '¿Tu libro en PDF son fotos de las páginas? Hojalu las lee y te da el texto para copiarlo, corregirlo o pasarlo a Word, sin que el archivo salga de tu equipo.',
+      'Is your PDF book just photos of the pages? Hojalu reads them and gives you the text to copy, edit or export to Word. The file never leaves your device.',
     ),
   )
   document.querySelector('link[rel="manifest"]')?.setAttribute('href', t('./manifest.webmanifest', './manifest.en.webmanifest'))

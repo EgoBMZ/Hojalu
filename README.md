@@ -2,7 +2,9 @@
 
 [English](README.en.md)
 
-Convierte libros en PDF, normales o escaneados, en texto limpio que puedes leer, corregir y exportar. Funciona en el navegador del móvil o del ordenador, y el PDF nunca sale de tu equipo.
+¿Tienes un libro en PDF hecho con fotos, como los que salen de CamScanner? Puedes leerlo, pero no copiar ni una frase, porque cada página es una imagen. Hojalu lee esas fotos y te da el texto para copiarlo, corregirlo o pasarlo a Word.
+
+Funciona en el navegador del móvil o del ordenador, y el PDF nunca sale de tu equipo. Si el PDF ya trae texto, también sirve: lo copia y lo limpia.
 
 **[Abrir Hojalu](https://egobmz.github.io/Hojalu/)**
 

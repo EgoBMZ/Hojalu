@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Hojalu",
   "short_name": "Hojalu",
-  "description": "Get clean text from your PDF books, digital or scanned, offline and without the file leaving your device.",
+  "description": "Is your PDF book just photos of the pages? Hojalu reads them and gives you the text to copy, edit or export to Word. The file never leaves your device.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
